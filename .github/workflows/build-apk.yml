@@ -116,11 +116,21 @@ jobs:
           KEYSTORE_B64: ${{ secrets.APTEKA_KEYSTORE_BASE64 }}
           APTEKA_KEY_PASS: ${{ secrets.APTEKA_KEY_PASS }}
         run: |
-          if [ -z "$KEYSTORE_B64" ] || [ -z "$APTEKA_KEY_PASS" ]; then
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$APTEKA_KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/apteka.jks"
+            echo "APTEKA_KEY_PASS=$APTEKA_KEY_PASS" >> $GITHUB_ENV
+          elif [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            # Пробная сборка из ветки: временный ключ, чтобы проверить, что проект собирается.
+            APTEKA_KEY_PASS=$(openssl rand -hex 16); echo "::add-mask::$APTEKA_KEY_PASS"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/apteka.jks" -alias apteka -keyalg RSA -keysize 2048 -validity 1000 \
+              -storepass "$APTEKA_KEY_PASS" -keypass "$APTEKA_KEY_PASS" -dname "CN=Test"
+            echo "APTEKA_KEY_PASS=$APTEKA_KEY_PASS" >> $GITHUB_ENV
+            echo "TEST_KEY=1" >> $GITHUB_ENV
+            echo "::warning::Нет секретов подписи, пробная сборка с временным ключом"
+          else
             echo "::error::Нет секретов APTEKA_KEYSTORE_BASE64 / APTEKA_KEY_PASS (Settings > Secrets and variables > Actions)"
             exit 1
           fi
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/apteka.jks"
           echo "APTEKA_KEYSTORE=$RUNNER_TEMP/apteka.jks" >> $GITHUB_ENV
           cat >> android/app/build.gradle <<'G'
 
@@ -142,14 +152,13 @@ jobs:
           grep -nE "versionCode|versionName" android/app/build.gradle
 
       - name: Build APK
-        env:
-          APTEKA_KEY_PASS: ${{ secrets.APTEKA_KEY_PASS }}
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
       - name: Check signing key
+        if: env.TEST_KEY != '1'
         run: |
           APKSIGNER=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -n 1)apksigner
           $APKSIGNER verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee certs.txt
