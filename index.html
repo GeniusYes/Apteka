@@ -52,7 +52,7 @@ h1{font:700 clamp(22px,4vw,30px)/1.05 Unbounded,sans-serif;letter-spacing:-.02em
 .chip i{font-style:normal;color:var(--mute);margin-left:6px;font-size:13px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip.on i{color:inherit;opacity:.7}
 .chip.q.on{background:var(--red);border-color:var(--red);color:#fff}
-main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(110px + env(safe-area-inset-bottom,0px))}
+main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area-inset-bottom,0px))}
 .shown{font-size:14px;color:var(--mute);margin:8px 0 4px}
 .grp{font:600 14px/1.2 "Golos Text",sans-serif;color:var(--mute);margin:20px 0 8px;display:flex;justify-content:space-between}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
@@ -75,13 +75,8 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(110px + env(safe-are
 .ib:hover{background:var(--soft)}.ib svg{width:19px;height:19px}
 .cat{font-size:12px;color:var(--mute);background:var(--soft);border-radius:6px;padding:2px 7px;align-self:flex-start;margin-bottom:4px}
 .empty{text-align:center;color:var(--mute);padding:48px 16px}
-.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--red);color:#fff;border:0;border-radius:18px;height:56px;padding:0 20px 0 16px;font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(215,38,46,.35)}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--red);color:#fff;border:0;border-radius:18px;height:56px;padding:0 20px 0 16px;font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(215,38,46,.35)}
 .fab svg{width:22px;height:22px}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.tab{border:0;background:none;height:62px;font-size:14px;font-weight:600;color:var(--mute);position:relative}
-.tab.on{color:var(--red2)}.tab.on::after{content:"";position:absolute;left:30%;right:30%;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--red)}
-.tab em{font-style:normal;background:var(--red);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:4px}
 .panel{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:6px 16px;max-width:760px}
 .li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
 .li:last-child{border-bottom:0}
@@ -105,7 +100,7 @@ nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .chk input{width:22px;height:22px;accent-color:var(--red)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.acts .pri{flex:1}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:none;align-items:center;gap:12px;max-width:calc(100% - 32px);font-size:15px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:none;align-items:center;gap:12px;max-width:calc(100% - 32px);font-size:15px}
 .toast.open{display:flex}
 .toast button{background:none;border:0;color:#ff8a8f;font-weight:700;height:36px}
 .gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--red);color:#fff;text-align:center}
@@ -115,6 +110,7 @@ nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .gate .w{background:#fff;color:var(--ink);border-radius:18px;padding:18px;display:grid;justify-items:center;gap:10px}
 .gate small{color:var(--mute);font-size:13px}
 .mode{font-size:13px;color:var(--mute);text-align:center;padding:14px 16px 0}
+.lo{border:0;background:none;color:var(--mute);text-decoration:underline;padding:6px;font-size:13px}
 @media(max-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile.rxt{display:none}.hb .lb{display:none}.hb{width:44px;padding:0;justify-content:center}.hb.add{display:none}}
 @media(min-width:701px){.fab{display:none}}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.4}}}
@@ -125,7 +121,7 @@ nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(
   <svg width="64" height="64" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#fff"/><path d="M15 8h8v7h7v8h-7v7h-8v-7H8v-8h7z" fill="#d7262e"/></svg>
   <h1>Умная аптечка</h1>
   <p>Общая семейная аптечка. Войдите своим Google-аккаунтом.</p>
-  <div class="w"><div id="gbtn"></div><small id="gmsg">Пускает только членов семьи, которых добавил владелец.</small></div>
+  <div class="w"><div id="gbtn"></div><small id="gmsg">Только для Евгения и Марины.</small></div>
 </div></div>
 
 <div id="app" hidden>
@@ -135,9 +131,6 @@ nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(
     <div class="ttl"><h1>Аптечка</h1><div class="sub"><i class="dot busy" id="dot"></i><span id="syncT">загрузка</span></div></div>
     <div class="hbs">
       <button class="hb add" id="add2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lb">Добавить</span></button>
-      <button class="hb" id="exp" aria-label="Экспорт"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg><span class="lb">Экспорт</span></button>
-      <button class="hb" id="imp" aria-label="Импорт"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 19h14"/></svg><span class="lb">Импорт</span></button>
-      <button class="hb ico" id="refresh" aria-label="Обновить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
     </div>
   </div>
   <div class="tiles" id="tiles"></div>
@@ -149,11 +142,6 @@ nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(
 </div></div>
 <main><div class="wrap" id="main"></div><p class="mode" id="mode"></p></main>
 <button class="fab" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Добавить</button>
-<nav><div>
-  <button class="tab on" data-v="kit">Аптечка</button>
-  <button class="tab" data-v="shop">Купить</button>
-  <button class="tab" data-v="more">Ещё</button>
-</div></nav>
 </div>
 
 <div class="veil" id="veil"><form class="sheet" id="form" autocomplete="off">
@@ -171,14 +159,6 @@ nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(
   <p class="nt" id="f-by"></p>
   <div class="acts"><button type="button" class="btn del" id="f-del">Удалить</button><button type="button" class="btn" id="f-cancel">Отмена</button><button class="btn pri" type="submit">Сохранить</button></div>
 </form></div>
-
-<div class="veil" id="iveil"><div class="sheet">
-  <h2>Импорт</h2>
-  <p class="ps">Файл .json или .csv (из экспорта этой аптечки или из Excel: столбцы «Название», «Категория», «Назначение», «Остаток», «Рецепт»).</p>
-  <label class="fld"><span>Файл</span><input type="file" id="ifile" accept=".json,.csv,text/csv,application/json"></label>
-  <p class="nt" id="iinfo"></p>
-  <div class="acts"><button class="btn" id="icancel">Отмена</button><button class="btn" id="ireplace" disabled>Заменить всё</button><button class="btn pri" id="imerge" disabled>Добавить и обновить</button></div>
-</div></div>
 
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">Вернуть</button></div>
 
@@ -265,9 +245,9 @@ const api = (a, p) => API_URL ? remote(a, p || {}) : local(a, p || {});
 
 /* ======== состояние ======== */
 let S = ls.get('apteka-cache') || {user: '', items: [], log: []};
-const ui = {view: 'kit', q: '', cat: '', stock: '', quick: '', editing: null, fstock: 'Много', pending: 0, synced: '', err: '', undo: null, imp: null};
+const ui = {view: 'kit', q: '', cat: '', stock: '', quick: '', editing: null, fstock: 'Много', pending: 0, synced: '', err: '', undo: null};
 Object.assign(ui, ls.get('apteka-ui') || {});
-ui.pending = 0; ui.editing = null; ui.undo = null; ui.err = ''; ui.q = '';
+ui.view = 'kit'; ui.pending = 0; ui.editing = null; ui.undo = null; ui.err = ''; ui.q = '';
 const keepUi = () => ls.set('apteka-ui', {view: ui.view, cat: ui.cat, stock: ui.stock, quick: ui.quick});
 
 const expInfo = e => {
@@ -280,12 +260,14 @@ const expInfo = e => {
 };
 const hm = iso => { if (!iso) return ''; const [d, t] = iso.split('T'); const [, m, dd] = d.split('-'); return (d === todayStr() ? 'сегодня' : `${dd}.${m}`) + (t ? ' в ' + t.slice(0, 5) : ''); };
 const short = e => (e || '').split('@')[0];
+const NAMES = {'strange.pupa@gmail.com': 'Марина'};
+const who = e => { e = String(e || '').toLowerCase(); if (NAMES[e]) return NAMES[e]; if (e && (e === String(S.owner || (S.isOwner ? S.user : '')).toLowerCase())) return 'Евгений'; return short(e); };
 const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е');
 
 /* ======== отрисовка ======== */
 function setSync() {
   $('dot').className = 'dot' + (ui.pending ? ' busy' : ui.err ? ' err' : '');
-  $('syncT').textContent = ui.pending ? 'сохраняю…' : ui.err ? ui.err : (S.user ? short(S.user) + (ui.synced ? ', обновлено ' + ui.synced : '') : '');
+  $('syncT').textContent = ui.pending ? 'сохраняю…' : ui.err ? ui.err : (S.user ? who(S.user) : '');
 }
 function tiles() {
   const n = f => S.items.filter(f).length;
@@ -341,35 +323,10 @@ function kit() {
   L.forEach(x => (g[x.cat || 'Без категории'] ||= []).push(x));
   return head + Object.keys(g).sort((a, b) => a.localeCompare(b, 'ru')).map(k => `<div class="grp"><span>${esc(k)}</span><span>${g[k].length}</span></div><div class="grid">` + g[k].sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(x => card(x)).join('') + '</div>').join('');
 }
-function shop() {
-  const L = S.items.filter(x => x.stock !== 'Много').sort((a, b) => (a.stock === 'Закончилось' ? 0 : 1) - (b.stock === 'Закончилось' ? 0 : 1) || a.name.localeCompare(b.name, 'ru'));
-  const ex = S.items.filter(x => { const e = expInfo(x.exp); return e && e.bad; });
-  if (!L.length && !ex.length) return '<div class="empty">Докупать ничего не нужно.</div>';
-  return `<div class="grp"><span>Закончилось или мало</span><span>${L.length}</span></div><div class="grid">${L.map(x => card(x, true)).join('')}</div>
-  ${ex.length ? `<div class="grp"><span>Просрочено, заменить</span><span>${ex.length}</span></div><div class="grid">${ex.map(x => card(x, true)).join('')}</div>` : ''}
-  <div class="acts" style="margin:16px 0"><button class="btn pri" id="copy">Скопировать список покупок</button></div><p class="nt" id="copied"></p>`;
-}
-function more() {
-  const fam = S.isOwner ? `<div class="grp"><span>Семья: у кого есть доступ</span></div><div class="panel">
-    <div class="li"><span>${esc(S.user)}<small>владелец, база на вашем Google Диске</small></span></div>
-    ${(S.members || []).map(m => `<div class="li"><span>${esc(m)}</span><button class="btn del" data-rm="${esc(m)}">Убрать</button></div>`).join('')}
-    <form class="li" id="famf"><input id="fam-e" type="email" required placeholder="email жены или другого члена семьи" style="flex:1;font-size:16px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:11px 12px"><button class="btn pri">Добавить</button></form></div>` :
-    API_URL ? `<div class="grp"><span>Аккаунт</span></div><div class="panel"><div class="li"><span>${esc(S.user)}<small>общая база владельца: ${esc(S.owner || '')}</small></span></div></div>` : '';
-  const log = S.log.length ? S.log.map(l => `<div class="li"><span><b>${esc(l.act)}</b>: ${esc(l.name)}${l.info && l.act !== 'Удалено' ? ` (${esc(LBL[l.info] || l.info)})` : ''}<small>${esc(short(l.by))}, ${esc(hm(l.at))}</small></span></div>`).join('') : '<div class="li"><span class="nt">Изменений пока не было.</span></div>';
-  const bk = S.isOwner ? `<div class="grp"><span>Хранение</span></div><div class="panel">
-    <div class="li"><span>Основная база в скрытом хранилище вашего сервера<small>Копии: папка «Умная аптечка» на Google Диске, раз в сутки при изменениях${S.backupAt ? ', последняя ' + esc(hm(S.backupAt)) : ''}</small></span><button class="btn" id="bknow">Копия сейчас</button></div>
-    <div class="li"><span>Экспорт для Excel или для переноса<small>CSV открывается в Excel, JSON подходит для «Импорт»</small></span><button class="btn" id="expjson">JSON</button></div></div>` : '';
-  return fam + bk + `<div class="grp"><span>История изменений</span></div><div class="panel">${log}</div>
-  ${API_URL ? '<div class="acts" style="margin:16px 0"><button class="btn" id="logout">Выйти из аккаунта</button></div>' : ''}`;
-}
 function render() {
   tiles(); chips(); setSync();
-  $('bar').hidden = ui.view !== 'kit';
-  $('add').hidden = ui.view === 'more';
-  $('main').innerHTML = ui.view === 'kit' ? kit() : ui.view === 'shop' ? shop() : more();
-  const need = S.items.filter(x => x.stock !== 'Много').length;
-  document.querySelectorAll('.tab').forEach(b => { b.classList.toggle('on', b.dataset.v === ui.view); if (b.dataset.v === 'shop') b.innerHTML = 'Купить' + (need ? `<em>${need}</em>` : ''); });
-  $('mode').textContent = API_URL ? '' : 'Локальный режим: данные хранятся только на этом устройстве.';
+  $('main').innerHTML = kit();
+  $('mode').innerHTML = API_URL ? (S.user ? '<button class="lo" id="logout">Выйти из аккаунта</button>' : '') : 'Локальный режим: данные хранятся только на этом устройстве.';
   $('qc').hidden = !ui.q;
 }
 
@@ -386,7 +343,7 @@ async function run(a, p) {
     }
   }
   catch (e) {
-    if (e.message === 'noaccess') { ui.pending--; token = null; showGate(`У ${e.email} пока нет доступа. Попросите владельца аптечки добавить этот email во вкладке «Ещё».`); try { google.accounts.id.disableAutoSelect(); } catch (x) {} return; }
+    if (e.message === 'noaccess') { ui.pending--; token = null; showGate(`Аккаунт ${e.email} не входит в семью. Войдите аккаунтом Евгения или Марины.`); try { google.accounts.id.disableAutoSelect(); } catch (x) {} return; }
     ui.err = navigator.onLine ? 'ошибка: ' + e.message : 'нет сети, показываю сохранённое';
     if (a !== 'getAll') toast('Не сохранилось: ' + (navigator.onLine ? e.message : 'нет интернета') + '. Попробуйте ещё раз.');
   }
@@ -405,7 +362,7 @@ function openForm(id) {
   $('fT').textContent = id ? 'Изменить препарат' : 'Новый препарат';
   for (const k of ['name', 'cat', 'purpose', 'exp', 'notes']) $('f-' + k).value = x[k] || '';
   $('f-rx').checked = x.rx === 'Да'; $('f-kids').checked = x.kids === 'Да';
-  $('f-by').textContent = id && x.by ? `Последнее изменение: ${short(x.by)}, ${hm(x.at)}` : '';
+  $('f-by').textContent = id && x.by ? `Последнее изменение: ${who(x.by)}, ${hm(x.at)}` : '';
   $('f-del').hidden = !id; segs(); $('veil').classList.add('open');
   if (!id) setTimeout(() => $('f-name').focus(), 60);
 }
@@ -435,54 +392,13 @@ function undo() {
   const it = {...x, id: ''}; delete it.by; delete it.at;
   S.items.push({...it, id: 'tmp' + Date.now()}); render(); run('save', {item: it, restored: true});
 }
-async function copyList() {
-  const L = S.items.filter(x => x.stock !== 'Много').map(x => '• ' + x.name + (x.stock === 'Мало' ? ' (мало)' : ''));
-  try { await navigator.clipboard.writeText('Купить в аптеке:\n' + L.join('\n')); $('copied').textContent = 'Скопировано, можно вставить в мессенджер.'; }
-  catch (e) { $('copied').textContent = 'Не получилось скопировать.'; }
-}
 
-/* ======== экспорт / импорт ======== */
-const COLS = [['name', 'Название'], ['cat', 'Категория'], ['purpose', 'Назначение'], ['stock', 'Остаток'], ['rx', 'Рецепт'], ['kids', 'Детям'], ['exp', 'Годен до'], ['notes', 'Примечания']];
-function exportCsv() {
-  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const rows = [COLS.map(c => q(c[1])).join(';'), ...S.items.map(x => COLS.map(c => q(x[c[0]])).join(';'))];
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + rows.join('\r\n')], {type: 'text/csv'}));
-  a.download = `аптечка_${todayStr()}.csv`; document.body.appendChild(a); a.click(); a.remove();
-  toast('Файл сохранён: откроется в Excel или Google Таблицах.');
-}
-function exportJson() {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({app: 'apteka', savedAt: nowIso(), items: S.items}, null, 1)], {type: 'application/json'}));
-  a.download = `аптечка_${todayStr()}.json`; document.body.appendChild(a); a.click(); a.remove();
-}
-function parseCsv(t) {
-  t = t.replace(/^﻿/, ''); const sep = (t.split('\n')[0].match(/;/g) || []).length >= (t.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
-  const rows = []; let row = [], cur = '', q = false;
-  for (let i = 0; i < t.length; i++) { const c = t[i];
-    if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
-    else if (c === '"') q = true; else if (c === sep) { row.push(cur); cur = ''; } else if (c === '\n') { row.push(cur.replace(/\r$/, '')); rows.push(row); row = []; cur = ''; } else cur += c; }
-  if (cur || row.length) { row.push(cur); rows.push(row); }
-  const h = rows.shift().map(x => norm(x.trim()));
-  const idx = COLS.map(([k, l]) => h.findIndex(x => x.startsWith(norm(l).slice(0, 5))));
-  return rows.map(r => Object.fromEntries(COLS.map(([k], i) => [k, idx[i] >= 0 ? (r[idx[i]] || '').trim() : ''])));
-}
+/* ======== стартовый список ======== */
 function clean(x) {
   const st = norm(x.stock); const yes = v => /^(да|yes|true|1|\+)$/.test(norm(v)) ? 'Да' : 'Нет';
   return {name: String(x.name || '').trim(), cat: String(x.cat || '').trim(), purpose: String(x.purpose || '').trim(), notes: String(x.notes || '').trim(),
     stock: st.startsWith('мал') ? 'Мало' : st.startsWith('зак') || st === 'нет' ? 'Закончилось' : 'Много', rx: yes(x.rx), kids: yes(x.kids), exp: /^\d{4}-\d{2}-\d{2}$/.test(x.exp || '') ? x.exp : ''};
 }
-async function readImport(f) {
-  ui.imp = null; $('imerge').disabled = $('ireplace').disabled = true;
-  try {
-    const t = await f.text(); let L = /\.json$/i.test(f.name) ? JSON.parse(t) : parseCsv(t);
-    if (!Array.isArray(L)) L = L.items || [];
-    ui.imp = L.map(clean).filter(x => x.name);
-    $('iinfo').textContent = ui.imp.length ? `Найдено препаратов: ${ui.imp.length}. «Добавить и обновить» сохранит текущие и обновит совпадающие по названию.` : 'В файле не нашлось препаратов.';
-    $('imerge').disabled = $('ireplace').disabled = !ui.imp.length;
-  } catch (e) { $('iinfo').textContent = 'Не удалось прочитать файл: ' + e.message; }
-}
-function doImport(mode) { if (!ui.imp) return; const items = ui.imp; closeAll(); toast(`Импортирую ${items.length} шт.…`); run('import', {items, mode}); }
 
 /* ======== события ======== */
 $('tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (!b) return; ui.view = 'kit'; const k = b.dataset.k;
@@ -495,15 +411,11 @@ $('main').addEventListener('click', e => {
   const s = e.target.closest('[data-s]'); if (s) return cycle(s.dataset.s);
   const d = e.target.closest('[data-d]'); if (d) return del(d.dataset.d);
   const t = e.target.closest('[data-e]'); if (t) return openForm(t.dataset.e);
-  const rm = e.target.closest('[data-rm]'); if (rm) return run('removeMember', {email: rm.dataset.rm});
-  if (e.target.id === 'copy') copyList();
-  if (e.target.id === 'bknow') { run('backupNow'); toast('Сохраняю копию в папку «Умная аптечка»…'); }
-  if (e.target.id === 'expjson') exportJson();
   if (e.target.id === 'seed') { e.target.disabled = true; fetch('data.json').then(r => r.json()).then(items => run('import', {items: items.map(clean), mode: 'merge'})).catch(x => toast('Не удалось загрузить список: ' + x.message)); }
+});
+$('mode').addEventListener('click', e => {
   if (e.target.id === 'logout') { try { google.accounts.id.disableAutoSelect(); } catch (x) {} token = null; tokenExp = 0; ls.set('apteka-tok', null); ls.set('apteka-cache', null); S = {user: '', items: [], log: []}; showGate('Вы вышли. Войдите снова, когда понадобится.'); }
 });
-$('main').addEventListener('submit', e => { if (e.target.id !== 'famf') return; e.preventDefault(); run('addMember', {email: $('fam-e').value.trim()}); });
-document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { ui.view = b.dataset.v; keepUi(); render(); scrollTo(0, 0); }));
 $('add').addEventListener('click', () => openForm(null));
 $('add2').addEventListener('click', () => openForm(null));
 $('f-stock').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.fstock = b.dataset.s; segs(); } });
@@ -513,13 +425,6 @@ $('f-del').addEventListener('click', () => del(ui.editing));
 document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v) closeAll(); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); } });
 $('toastB').addEventListener('click', undo);
-$('refresh').addEventListener('click', () => run('getAll'));
-$('exp').addEventListener('click', exportCsv);
-$('imp').addEventListener('click', () => { $('ifile').value = ''; $('iinfo').textContent = ''; ui.imp = null; $('imerge').disabled = $('ireplace').disabled = true; $('iveil').classList.add('open'); });
-$('ifile').addEventListener('change', e => e.target.files[0] && readImport(e.target.files[0]));
-$('icancel').addEventListener('click', closeAll);
-$('imerge').addEventListener('click', () => doImport('merge'));
-$('ireplace').addEventListener('click', () => doImport('replace'));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && booted) refresh(); });
 window.addEventListener('online', () => booted && refresh());
 setInterval(() => { if (!document.hidden && booted) refresh(); }, 45000);
