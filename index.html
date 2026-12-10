@@ -200,10 +200,11 @@ const todayStr = () => nowIso().slice(0, 10);
 
 /* ======== вход через Google ======== */
 let token = null, tokenExp = 0, waiters = [];
+{ const sv = ls.get('apteka-tok'); if (sv && sv.exp > Date.now() + 120000) { token = sv.t; tokenExp = sv.exp; } }
 const jwt = t => { try { return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return {}; } };
 function onCred(r) {
   prompting = false; token = r.credential; const p = jwt(token); tokenExp = (p.exp || 0) * 1000;
-  ls.set('apteka-hint', p.email || ''); $('gate').hidden = true; $('app').hidden = false;
+  ls.set('apteka-hint', p.email || ''); ls.set('apteka-tok', {t: token, exp: tokenExp}); $('gate').hidden = true; $('app').hidden = false;
   const w = waiters; waiters = []; w.forEach(f => f(token));
   if (!booted) boot();
 }
@@ -239,7 +240,7 @@ async function remote(action, payload) {
   const r = await fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({token: t, action, payload})});
   const j = await r.json();
   if (!j.ok) {
-    if (j.error === 'AUTH') { token = null; tokenExp = 0; return remote(action, payload); }
+    if (j.error === 'AUTH') { token = null; tokenExp = 0; ls.set('apteka-tok', null); return remote(action, payload); }
     if (/^NOACCESS:/.test(j.error)) { const e = new Error('noaccess'); e.email = j.error.slice(9); throw e; }
     throw new Error(j.error);
   }
@@ -481,7 +482,7 @@ $('main').addEventListener('click', e => {
   const t = e.target.closest('[data-e]'); if (t) return openForm(t.dataset.e);
   const rm = e.target.closest('[data-rm]'); if (rm) return run('removeMember', {email: rm.dataset.rm});
   if (e.target.id === 'copy') copyList();
-  if (e.target.id === 'logout') { try { google.accounts.id.disableAutoSelect(); } catch (x) {} token = null; tokenExp = 0; ls.set('apteka-cache', null); S = {user: '', items: [], log: []}; showGate('Вы вышли. Войдите снова, когда понадобится.'); }
+  if (e.target.id === 'logout') { try { google.accounts.id.disableAutoSelect(); } catch (x) {} token = null; tokenExp = 0; ls.set('apteka-tok', null); ls.set('apteka-cache', null); S = {user: '', items: [], log: []}; showGate('Вы вышли. Войдите снова, когда понадобится.'); }
 });
 $('main').addEventListener('submit', e => { if (e.target.id !== 'famf') return; e.preventDefault(); run('addMember', {email: $('fam-e').value.trim()}); });
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { ui.view = b.dataset.v; keepUi(); render(); scrollTo(0, 0); }));

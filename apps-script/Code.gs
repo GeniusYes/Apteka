@@ -4,6 +4,7 @@
  * Пускает только тех, кто вошёл через Google и чей email есть на листе «Семья» (владелец пускается всегда).
  */
 var CLIENT_ID = '40855097002-9cjvld1k8m0pr392tv7t2of63f6n4ehi.apps.googleusercontent.com';
+var SHEET_ID = '1--NHflJEWBaENLxHKB_-icSxKYrmjPXrAP2tJQGBlFs';
 var SHEET = 'Лекарства', LOG = 'История', FAMILY = 'Семья';
 var COLS = ['ID', 'Название', 'Категория', 'Назначение', 'Остаток', 'Рецепт', 'Годен до', 'Примечания', 'Изменил', 'Изменено', 'Детям'];
 var HEAD = {};
@@ -63,8 +64,12 @@ function members_() {
 }
 
 /* ---------- таблица ---------- */
+function ss_() {
+  return SpreadsheetApp.openById(SHEET_ID);
+}
+
 function sheet_(name) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = ss_();
   var s = ss.getSheetByName(name);
   if (!s) {
     s = ss.insertSheet(name);
@@ -87,7 +92,7 @@ function sheet_(name) {
 
 function fmt_(v, withTime) {
   if (v instanceof Date) {
-    var tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+    var tz = ss_().getSpreadsheetTimeZone();
     return Utilities.formatDate(v, tz, withTime ? "yyyy-MM-dd'T'HH:mm:ss" : 'yyyy-MM-dd');
   }
   return v === null || v === undefined ? '' : String(v);
