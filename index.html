@@ -335,7 +335,7 @@ function filtered() {
 function kit() {
   const L = filtered();
   const head = `<p class="shown">Показано: ${L.length} из ${S.items.length}</p>`;
-  if (!L.length) return head + `<div class="empty">${S.items.length ? 'Ничего не нашлось. Попробуйте другое слово или снимите фильтр.' : 'Аптечка пуста. Нажмите «Добавить».'}</div>`;
+  if (!L.length) return head + `<div class="empty">${S.items.length ? 'Ничего не нашлось. Попробуйте другое слово или снимите фильтр.' : 'Аптечка пуста. Нажмите «Добавить».' + (S.isOwner ? '<p><button class="btn pri" id="seed">Загрузить наш список лекарств</button></p>' : '')}</div>`;
   if (ui.q.trim()) return head + `<div class="grid">${L.sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(x => card(x, true)).join('')}</div>`;
   const g = {};
   L.forEach(x => (g[x.cat || 'Без категории'] ||= []).push(x));
@@ -492,6 +492,7 @@ $('main').addEventListener('click', e => {
   if (e.target.id === 'copy') copyList();
   if (e.target.id === 'bknow') { run('backupNow'); toast('Сохраняю копию в папку «Умная аптечка»…'); }
   if (e.target.id === 'expjson') exportJson();
+  if (e.target.id === 'seed') { e.target.disabled = true; fetch('data.json').then(r => r.json()).then(items => run('import', {items: items.map(clean), mode: 'merge'})).catch(x => toast('Не удалось загрузить список: ' + x.message)); }
   if (e.target.id === 'logout') { try { google.accounts.id.disableAutoSelect(); } catch (x) {} token = null; tokenExp = 0; ls.set('apteka-tok', null); ls.set('apteka-cache', null); S = {user: '', items: [], log: []}; showGate('Вы вышли. Войдите снова, когда понадобится.'); }
 });
 $('main').addEventListener('submit', e => { if (e.target.id !== 'famf') return; e.preventDefault(); run('addMember', {email: $('fam-e').value.trim()}); });
