@@ -1,0 +1,48 @@
+name: Publish app update
+
+# Собирает обновление для уже установленного приложения и кладёт его на сайт:
+#   https://geniusyes.github.io/Apteka/updates/version.json
+#   https://geniusyes.github.io/Apteka/updates/www-<версия>.zip
+# Приложение при запуске смотрит version.json, само скачивает новую версию и включает её при следующем открытии.
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'index.html', 'manifest.json', 'icon.png', 'icon-192.png', 'data.json' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-web-update
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build and publish update bundle
+        run: |
+          VER=$(git log -1 --format=%h -- index.html manifest.json icon.png data.json)
+          TIME=$(git log -1 --format=%ct -- index.html manifest.json icon.png data.json)
+          WEB_VERSION=$VER WEB_TIME=$TIME npm run prepare-web
+          grep -q "const WEB_VERSION = '$VER'" www/index.html
+          mkdir -p /tmp/out
+          (cd www && zip -qr /tmp/out/www-$VER.zip .)
+          printf '{\n  "version": "%s",\n  "time": %s,\n  "url": "https://geniusyes.github.io/Apteka/updates/www-%s.zip"\n}\n' "$VER" "$TIME" "$VER" > /tmp/out/version.json
+          cat /tmp/out/version.json
+          git pull --ff-only origin main
+          rm -f updates/www-*.zip
+          mkdir -p updates
+          cp /tmp/out/www-$VER.zip /tmp/out/version.json updates/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A updates
+          git diff --cached --quiet && exit 0
+          git commit -m "Обновление приложения $VER"
+          git push origin HEAD:main
