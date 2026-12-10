@@ -7,7 +7,7 @@ name: Build Android APK
 on:
   push:
     branches: [ main, 'claude/**' ]
-    paths: [ 'package.json', 'capacitor.config.json', 'icon.png', '.github/workflows/build-apk.yml' ]
+    paths: [ 'package.json', 'capacitor.config.json', 'icon.png', 'signing/**', '.github/workflows/build-apk.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -110,14 +110,16 @@ jobs:
           cat android/app/src/main/res/values/styles.xml
 
       # Один и тот же ключ подписи при каждой сборке: по нему Google узнаёт приложение при входе.
-      # Ключ и пароль лежат в секретах репозитория: APTEKA_KEYSTORE_BASE64 и APTEKA_KEY_PASS.
-      - name: Signing key from secrets
+      # Ключ лежит в репозитории зашифрованным (signing/apteka.jks.enc), без пароля он бесполезен.
+      # Пароль хранится в секрете репозитория APTEKA_KEY_PASS.
+      - name: Signing key
         env:
-          KEYSTORE_B64: ${{ secrets.APTEKA_KEYSTORE_BASE64 }}
           APTEKA_KEY_PASS: ${{ secrets.APTEKA_KEY_PASS }}
         run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$APTEKA_KEY_PASS" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/apteka.jks"
+          if [ -n "$APTEKA_KEY_PASS" ]; then
+            printf '%s' "$APTEKA_KEY_PASS" > "$RUNNER_TEMP/p"
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in signing/apteka.jks.enc -out "$RUNNER_TEMP/apteka.jks" -pass file:"$RUNNER_TEMP/p"
+            rm "$RUNNER_TEMP/p"
             echo "APTEKA_KEY_PASS=$APTEKA_KEY_PASS" >> $GITHUB_ENV
           elif [ "$GITHUB_REF" != "refs/heads/main" ]; then
             # Пробная сборка из ветки: временный ключ, чтобы проверить, что проект собирается.
@@ -126,9 +128,9 @@ jobs:
               -storepass "$APTEKA_KEY_PASS" -keypass "$APTEKA_KEY_PASS" -dname "CN=Test"
             echo "APTEKA_KEY_PASS=$APTEKA_KEY_PASS" >> $GITHUB_ENV
             echo "TEST_KEY=1" >> $GITHUB_ENV
-            echo "::warning::Нет секретов подписи, пробная сборка с временным ключом"
+            echo "::warning::Нет секрета APTEKA_KEY_PASS, пробная сборка с временным ключом"
           else
-            echo "::error::Нет секретов APTEKA_KEYSTORE_BASE64 / APTEKA_KEY_PASS (Settings > Secrets and variables > Actions)"
+            echo "::error::Нет секрета APTEKA_KEY_PASS (Settings > Secrets and variables > Actions)"
             exit 1
           fi
           echo "APTEKA_KEYSTORE=$RUNNER_TEMP/apteka.jks" >> $GITHUB_ENV
