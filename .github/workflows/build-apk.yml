@@ -1,20 +1,20 @@
 name: Build Android APK
 
-# Собирает APK «Аптечка» (оболочка, открывающая сайт на весь экран через Chrome)
+# Собирает настоящее Android-приложение «Аптечка» (Capacitor, вход через Google на телефоне)
 # и кладёт его на сайт: https://geniusyes.github.io/Apteka/downloads/Apteka.apk
-# Само приложение обновляется вместе с сайтом, APK пересобирать нужно только при правках в папке android/.
+# Дизайн и функции потом обновляются сами (publish-web-update.yml), APK переустанавливать не нужно.
 
 on:
   push:
-    branches: [ main ]
-    paths: [ 'android/**', '.github/workflows/build-apk.yml' ]
+    branches: [ main, 'claude/**' ]
+    paths: [ 'package.json', 'capacitor.config.json', 'icon.png', '.github/workflows/build-apk.yml' ]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: build-apk
+  group: build-apk-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -22,59 +22,159 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Версия веб-части = последний коммит, менявший файлы приложения (та же формула в publish-web-update.yml).
+      - name: Compute web version
+        run: |
+          echo "WEB_VERSION=$(git log -1 --format=%h -- index.html manifest.json icon.png data.json)" >> $GITHUB_ENV
+          echo "WEB_TIME=$(git log -1 --format=%ct -- index.html manifest.json icon.png data.json)" >> $GITHUB_ENV
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
+      - name: Create Android project
+        run: |
+          npm install
+          npm run prepare-web
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#d7262e' --iconBackgroundColorDark '#d7262e' --splashBackgroundColor '#d7262e' --splashBackgroundColorDark '#d7262e'
 
-      # Ключ подписи. Если в секретах репозитория есть APTEKA_KEYSTORE_BASE64 и APTEKA_KEY_PASS,
-      # используется он (подпись не меняется между сборками). Иначе создаётся новый ключ на эту сборку.
-      - name: Signing key
+      # refresh() у плагина отдаёт старый (часовой) токен входа. Меняем на тихий повторный вход,
+      # чтобы приложение само получало свежий токен и не спрашивало аккаунт каждый час.
+      - name: Fresh sign-in token without asking
+        run: |
+          F=$(find node_modules/@codetrix-studio/capacitor-google-auth/android -name GoogleAuth.java | head -n 1)
+          python3 - "$F" <<'PY'
+          import re, sys
+          p = sys.argv[1]; s = open(p).read()
+          new = '''public void refresh(final PluginCall call) {
+              googleSignInClient.silentSignIn().addOnCompleteListener(getActivity(), task -> {
+                try {
+                  GoogleSignInAccount account = task.getResult(ApiException.class);
+                  JSObject res = new JSObject();
+                  res.put("idToken", account.getIdToken());
+                  res.put("email", account.getEmail());
+                  call.resolve(res);
+                } catch (Exception e) {
+                  call.reject("Silent sign-in failed", e);
+                }
+              });
+            }
+
+            @PluginMethod()
+            public void signOut'''
+          s, n = re.subn(r'public void refresh\(final PluginCall call\) \{.*?@PluginMethod\(\)\s*public void signOut', new, s, flags=re.S)
+          assert n == 1, n
+          open(p, 'w').write(s)
+          PY
+          grep -n "silentSignIn" "$F"
+          npx cap sync android
+
+      - name: Register GoogleAuth, client id, colours
+        run: |
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          python3 - "$MAIN_ACT" <<'PY'
+          import sys
+          p = sys.argv[1]; code = open(p).read()
+          if "GoogleAuth.class" not in code:
+              code = code.replace("import com.getcapacitor.BridgeActivity;",
+                  "import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;\nimport com.codetrixstudio.capacitor.GoogleAuth.GoogleAuth;")
+              code = code.replace("public class MainActivity extends BridgeActivity {}",
+                  "public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(GoogleAuth.class);\n        super.onCreate(savedInstanceState);\n    }\n}")
+              open(p, 'w').write(code)
+          assert "GoogleAuth.class" in code
+          PY
+          python3 - <<'PY'
+          import re
+          p = 'android/app/src/main/res/values/strings.xml'; x = open(p).read()
+          if 'server_client_id' not in x:
+              x = x.replace('</resources>', '    <string name="server_client_id">40855097002-9cjvld1k8m0pr392tv7t2of63f6n4ehi.apps.googleusercontent.com</string>\n</resources>')
+              open(p, 'w').write(x)
+          # Красная шторка сверху, как шапка приложения; светлая панель снизу.
+          p = 'android/app/src/main/res/values/styles.xml'; s = open(p).read()
+          items = ('<item name="android:statusBarColor">#d7262e</item>'
+                   '<item name="android:windowLightStatusBar">false</item>'
+                   '<item name="android:forceDarkAllowed">false</item>')
+          s, n = re.subn(r'(<style name="AppTheme[^"]*"[^>]*>)', r'\1' + items, s)
+          assert n >= 2, n
+          open(p, 'w').write(s)
+          PY
+          cat android/app/src/main/res/values/styles.xml
+
+      # Один и тот же ключ подписи при каждой сборке: по нему Google узнаёт приложение при входе.
+      # Ключ и пароль лежат в секретах репозитория: APTEKA_KEYSTORE_BASE64 и APTEKA_KEY_PASS.
+      - name: Signing key from secrets
         env:
           KEYSTORE_B64: ${{ secrets.APTEKA_KEYSTORE_BASE64 }}
-          KEY_PASS: ${{ secrets.APTEKA_KEY_PASS }}
+          APTEKA_KEY_PASS: ${{ secrets.APTEKA_KEY_PASS }}
         run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEY_PASS" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/apteka.jks"
-            echo "Using keystore from secrets"
-          else
-            KEY_PASS=$(openssl rand -hex 16)
-            keytool -genkeypair -keystore "$RUNNER_TEMP/apteka.jks" -alias apteka -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$KEY_PASS" -keypass "$KEY_PASS" -dname "CN=Apteka, O=Family, C=KZ"
-            echo "::warning::No signing secrets, generated a one-off key"
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$APTEKA_KEY_PASS" ]; then
+            echo "::error::Нет секретов APTEKA_KEYSTORE_BASE64 / APTEKA_KEY_PASS (Settings > Secrets and variables > Actions)"
+            exit 1
           fi
-          echo "::add-mask::$KEY_PASS"
-          echo "APTEKA_KEY_PASS=$KEY_PASS" >> $GITHUB_ENV
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/apteka.jks"
           echo "APTEKA_KEYSTORE=$RUNNER_TEMP/apteka.jks" >> $GITHUB_ENV
-          FP=$(keytool -list -v -keystore "$RUNNER_TEMP/apteka.jks" -alias apteka -storepass "$KEY_PASS" | grep 'SHA256:' | head -n1 | sed 's/.*SHA256: //')
-          echo "CERT_SHA256=$FP" >> $GITHUB_ENV
-          echo "Certificate SHA-256: $FP"
+          cat >> android/app/build.gradle <<'G'
 
-      - name: Build release APK
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file(System.getenv('APTEKA_KEYSTORE'))
+                      storePassword System.getenv('APTEKA_KEY_PASS')
+                      keyAlias 'apteka'
+                      keyPassword System.getenv('APTEKA_KEY_PASS')
+                  }
+              }
+          }
+          G
+
+      - name: Set APK version from build number
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode $((100 + ${{ github.run_number }}))/; s/versionName \"[^\"]*\"/versionName \"2.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -nE "versionCode|versionName" android/app/build.gradle
+
+      - name: Build APK
         env:
-          VERSION_CODE: ${{ github.run_number }}
-        run: gradle -p android assembleRelease --no-daemon --stacktrace
+          APTEKA_KEY_PASS: ${{ secrets.APTEKA_KEY_PASS }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Check signing key
+        run: |
+          APKSIGNER=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -n 1)apksigner
+          $APKSIGNER verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee certs.txt
+          if grep -qi "SHA-1 digest: fda876d14afe02e327277d065075db59403bef33" certs.txt; then
+            echo "OK: подписано ключом Аптечки (SHA-1 FD:A8:76:D1:4A:FE:02:E3:27:27:7D:06:50:75:DB:59:40:3B:EF:33)"
+          else
+            echo "::error::APK подписан не тем ключом, вход через Google не сработает"
+            exit 1
+          fi
 
       - name: Publish APK to the site
+        if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p downloads
-          cp android/app/build/outputs/apk/release/app-release.apk downloads/Apteka.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk downloads/Apteka.apk
           STAMP=$(TZ=Asia/Almaty date '+%Y-%m-%d %H:%M')
-          printf '{\n  "version": "1.0.%s",\n  "built": "%s",\n  "cert_sha256": "%s"\n}\n' "${{ github.run_number }}" "$STAMP" "$CERT_SHA256" > downloads/apk.json
-          cat downloads/apk.json
+          printf '{\n  "version": "2.0.%s",\n  "built": "%s"\n}\n' "${{ github.run_number }}" "$STAMP" > downloads/apk.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add downloads
-          git commit -m "APK 1.0.${{ github.run_number }}"
+          git commit -m "APK 2.0.${{ github.run_number }}"
           git pull --rebase origin main
           git push origin HEAD:main
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Apteka-1.0.${{ github.run_number }}
-          path: downloads/Apteka.apk
+          name: Apteka-2.0.${{ github.run_number }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk

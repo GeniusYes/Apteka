@@ -188,9 +188,24 @@ function onCred(r) {
   const w = waiters; waiters = []; w.forEach(f => f(token));
   if (!booted) boot();
 }
+/* В Android-приложении вход через сам телефон (аккаунт Google на устройстве), на сайте через кнопку Google. */
+const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const GA = () => NATIVE && window.Capacitor.Plugins && Capacitor.Plugins.GoogleAuth;
+let gaReady = null;
+const gaInit = () => gaReady ||= GA().initialize({clientId: CLIENT_ID, scopes: ['profile', 'email'], grantOfflineAccess: false}).catch(() => {});
+async function nativeSignIn(interactive) {
+  await gaInit();
+  let r = null;
+  try { r = await GA().refresh(); } catch (e) {}
+  if (!(r && r.idToken) && interactive) { r = await GA().signIn(); r = {idToken: r.idToken || (r.authentication && r.authentication.idToken)}; }
+  if (!(r && r.idToken)) throw new Error('signin');
+  onCred({credential: r.idToken});
+  return token;
+}
 function showGate(msg) {
   $('app').hidden = true; $('gate').hidden = false;
   if (msg) $('gmsg').textContent = msg;
+  if (NATIVE) { $('gbtn').innerHTML = '<button class="btn pri" id="nsign" style="width:100%">Войти через Google</button>'; return; }
   if (window.google && google.accounts) google.accounts.id.renderButton($('gbtn'), {theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ru'});
 }
 function gsiInit() {
@@ -203,6 +218,7 @@ function getToken() {
     waiters.push(res);
     if (prompting) return;
     prompting = true;
+    if (NATIVE) { nativeSignIn(false).catch(() => { prompting = false; showGate(S.items.length ? 'Войдите снова, чтобы продолжить.' : ''); }); return; }
     try {
       google.accounts.id.prompt(n => {
         if ((n.isNotDisplayed && n.isNotDisplayed()) || (n.isSkippedMoment && n.isSkippedMoment()) || (n.isDismissedMoment && n.isDismissedMoment() && n.getDismissedReason && n.getDismissedReason() !== 'credential_returned')) {
@@ -343,7 +359,7 @@ async function run(a, p) {
     }
   }
   catch (e) {
-    if (e.message === 'noaccess') { ui.pending--; token = null; showGate(`Аккаунт ${e.email} не входит в семью. Войдите аккаунтом Евгения или Марины.`); try { google.accounts.id.disableAutoSelect(); } catch (x) {} return; }
+    if (e.message === 'noaccess') { ui.pending--; token = null; showGate(`Аккаунт ${e.email} не входит в семью. Войдите аккаунтом Евгения или Марины.`); try { google.accounts.id.disableAutoSelect(); } catch (x) {} if (NATIVE) GA().signOut().catch(() => {}); return; }
     ui.err = navigator.onLine ? 'ошибка: ' + e.message : 'нет сети, показываю сохранённое';
     if (a !== 'getAll') toast('Не сохранилось: ' + (navigator.onLine ? e.message : 'нет интернета') + '. Попробуйте ещё раз.');
   }
@@ -414,7 +430,7 @@ $('main').addEventListener('click', e => {
   if (e.target.id === 'seed') { e.target.disabled = true; fetch('data.json').then(r => r.json()).then(items => run('import', {items: items.map(clean), mode: 'merge'})).catch(x => toast('Не удалось загрузить список: ' + x.message)); }
 });
 $('mode').addEventListener('click', e => {
-  if (e.target.id === 'logout') { try { google.accounts.id.disableAutoSelect(); } catch (x) {} token = null; tokenExp = 0; ls.set('apteka-tok', null); ls.set('apteka-cache', null); S = {user: '', items: [], log: []}; showGate('Вы вышли. Войдите снова, когда понадобится.'); }
+  if (e.target.id === 'logout') { try { google.accounts.id.disableAutoSelect(); } catch (x) {} if (NATIVE) GA().signOut().catch(() => {}); token = null; tokenExp = 0; ls.set('apteka-tok', null); ls.set('apteka-cache', null); S = {user: '', items: [], log: []}; showGate('Вы вышли. Войдите снова, когда понадобится.'); }
 });
 $('add').addEventListener('click', () => openForm(null));
 $('add2').addEventListener('click', () => openForm(null));
@@ -432,8 +448,34 @@ setInterval(() => { if (!document.hidden && booted) refresh(); }, 45000);
 let booted = false;
 function boot() { booted = true; if (API_URL && !token && !S.items.length) showGate(); else { $('gate').hidden = true; $('app').hidden = false; } render(); run('getAll'); }
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+$('gbtn').addEventListener('click', e => {
+  if (e.target.id !== 'nsign') return;
+  e.target.disabled = true; $('gmsg').textContent = 'Входим…';
+  nativeSignIn(true).catch(x => { $('gmsg').textContent = 'Не получилось войти' + (x && x.code ? ' (код ' + x.code + ')' : '') + '. Попробуйте ещё раз.'; }).finally(() => { e.target.disabled = false; });
+});
+
+/* ======== обновление Android-приложения без переустановки ======== */
+// Версия подставляется при сборке. Приложение при запуске смотрит, нет ли на сайте новой версии,
+// тихо скачивает её и включает при следующем открытии.
+const WEB_VERSION = '__WEB_VERSION__';
+const WEB_TIME = Number('__WEB_TIME__') || 0;
+async function checkUpdate() {
+  const up = NATIVE && Capacitor.Plugins.CapacitorUpdater; if (!up) return;
+  try { await up.notifyAppReady(); } catch (e) {}
+  try {
+    const m = await (await fetch('https://geniusyes.github.io/Apteka/updates/version.json?t=' + Date.now(), {cache: 'no-store'})).json();
+    if (!m || !m.version || !m.url || m.version === WEB_VERSION || !(Number(m.time) > WEB_TIME)) return;
+    let b = null;
+    try { b = ((await up.list()).bundles || []).find(x => x.version === m.version && x.status === 'success') || null; } catch (e) {}
+    if (!b) b = await up.download({url: m.url, version: m.version});
+    if (b && b.id) await up.next({id: b.id});
+  } catch (e) {}
+}
+
+if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (NATIVE) { checkUpdate(); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); }); }
 if (!API_URL) boot();
+else if (NATIVE) { if (S.items.length) { $('app').hidden = false; render(); } boot(); }
 else {
   if (S.items.length) { $('app').hidden = false; render(); }
   const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;

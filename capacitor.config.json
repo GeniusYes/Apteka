@@ -1,0 +1,22 @@
+{
+  "appId": "kz.family.apteka",
+  "appName": "Аптечка",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#d7262e"
+  },
+  "plugins": {
+    "GoogleAuth": {
+      "scopes": ["profile", "email"],
+      "serverClientId": "40855097002-9cjvld1k8m0pr392tv7t2of63f6n4ehi.apps.googleusercontent.com",
+      "forceCodeForRefreshToken": false
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "channelUrl": "",
+      "updateUrl": "",
+      "appReadyTimeout": 15000
+    }
+  }
+}

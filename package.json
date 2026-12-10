@@ -1,0 +1,18 @@
+{
+  "name": "apteka",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "prepare-web": "rm -rf www && mkdir -p www assets && cp index.html manifest.json icon.png icon-192.png data.json www/ && cp icon.png assets/icon.png && sed -i \"s/__WEB_VERSION__/${WEB_VERSION:-dev}/; s/__WEB_TIME__/${WEB_TIME:-0}/\" www/index.html"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capgo/capacitor-updater": "6.14.0",
+    "@codetrix-studio/capacitor-google-auth": "3.4.0-rc.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.0.0"
+  }
+}

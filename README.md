@@ -22,6 +22,13 @@
 Вставить новый `apps-script/Code.gs` в редактор Apps Script → «Развертывание» → «Управление» → карандаш → Версия: «Новая» → «Развернуть». Ссылка не меняется.
 
 ## Android-приложение (APK)
-Папка `android/` — оболочка Trusted Web Activity: открывает сайт в Chrome на весь экран, со своим значком.
+Настоящее приложение на Capacitor (как Trax): своё окно без адресной строки, вход через аккаунт Google на телефоне.
 Сборка идёт на GitHub (`.github/workflows/build-apk.yml`) и кладёт файл на сайт:
-**https://geniusyes.github.io/Apteka/downloads/Apteka.apk**. Содержимое приложения обновляется вместе с сайтом.
+**https://geniusyes.github.io/Apteka/downloads/Apteka.apk**.
+
+- Подпись: секреты репозитория `APTEKA_KEYSTORE_BASE64` и `APTEKA_KEY_PASS`, ключ всегда один и тот же
+  (SHA-1 `FD:A8:76:D1:4A:FE:02:E3:27:27:7D:06:50:75:DB:59:40:3B:EF:33`).
+- Вход: в Google Cloud (проект с клиентом `40855097002-…`) есть OAuth-клиент типа Android
+  для пакета `kz.family.apteka` с этим SHA-1.
+- Обновления: после правки `index.html` на main `.github/workflows/publish-web-update.yml` кладёт пакет в `updates/`,
+  приложение само скачивает его и включает при следующем открытии. APK переустанавливать не нужно.
