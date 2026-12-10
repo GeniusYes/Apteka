@@ -344,6 +344,7 @@ function render() {
   $('main').innerHTML = kit();
   $('mode').innerHTML = API_URL ? (S.user ? '<button class="lo" id="logout">Выйти из аккаунта</button>' : '') : 'Локальный режим: данные хранятся только на этом устройстве.';
   $('qc').hidden = !ui.q;
+  syncBack();
 }
 
 /* ======== синхронизация ======== */
@@ -379,11 +380,30 @@ function openForm(id) {
   for (const k of ['name', 'cat', 'purpose', 'exp', 'notes']) $('f-' + k).value = x[k] || '';
   $('f-rx').checked = x.rx === 'Да'; $('f-kids').checked = x.kids === 'Да';
   $('f-by').textContent = id && x.by ? `Последнее изменение: ${who(x.by)}, ${hm(x.at)}` : '';
-  $('f-del').hidden = !id; segs(); $('veil').classList.add('open');
+  $('f-del').hidden = !id; segs(); $('veil').classList.add('open'); syncBack();
   if (!id) setTimeout(() => $('f-name').focus(), 60);
 }
 const segs = () => $('f-stock').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === ui.fstock));
-const closeAll = () => { document.querySelectorAll('.veil').forEach(v => v.classList.remove('open')); ui.editing = null; };
+const closeAll = () => { document.querySelectorAll('.veil').forEach(v => v.classList.remove('open')); ui.editing = null; syncBack(); };
+
+/* ======== жест «назад» ========
+   Пока открыто окно, идёт поиск или стоит фильтр, в истории лежит одна лишняя запись.
+   Жест «назад» снимает её: сначала закрывается окно, потом очищается поиск, потом сбрасываются фильтры.
+   Когда всё снято, следующий «назад» закрывает приложение как обычно. */
+let armed = false, skipPop = false;
+const deep = () => !!(document.querySelector('.veil.open') || ui.q || ui.cat || ui.stock || ui.quick);
+function syncBack() {
+  if (deep() && !armed) { history.pushState({apteka: 1}, ''); armed = true; }
+  else if (!deep() && armed) { armed = false; skipPop = true; history.back(); }
+}
+addEventListener('popstate', () => {
+  if (skipPop) { skipPop = false; return; }
+  armed = false;
+  if (document.querySelector('.veil.open')) { document.querySelectorAll('.veil').forEach(v => v.classList.remove('open')); ui.editing = null; }
+  else if (ui.q) { ui.q = ''; $('q').value = ''; $('q').blur(); }
+  else { ui.cat = ''; ui.stock = ''; ui.quick = ''; keepUi(); scrollTo(0, 0); }
+  render();
+});
 function submit(e) {
   e.preventDefault();
   const it = {id: ui.editing || '', stock: ui.fstock, rx: $('f-rx').checked ? 'Да' : 'Нет', kids: $('f-kids').checked ? 'Да' : 'Нет'};
@@ -421,7 +441,7 @@ $('tiles').addEventListener('click', e => { const b = e.target.closest('.tile');
   if (k === 'rx') { ui.quick = ui.quick === 'rx' ? '' : 'rx'; ui.stock = ''; } else { ui.stock = ui.stock === k ? '' : k; ui.quick = ''; } keepUi(); render(); });
 $('quick').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; ui.quick = ui.quick === b.dataset.q ? '' : b.dataset.q; ui.stock = ''; keepUi(); render(); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; ui.cat = b.dataset.c; keepUi(); render(); });
-$('q').addEventListener('input', e => { ui.q = e.target.value; $('main').innerHTML = kit(); $('qc').hidden = !ui.q; });
+$('q').addEventListener('input', e => { ui.q = e.target.value; $('main').innerHTML = kit(); $('qc').hidden = !ui.q; syncBack(); });
 $('qc').addEventListener('click', () => { ui.q = ''; $('q').value = ''; render(); $('q').focus(); });
 $('main').addEventListener('click', e => {
   const s = e.target.closest('[data-s]'); if (s) return cycle(s.dataset.s);
