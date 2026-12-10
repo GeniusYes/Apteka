@@ -160,6 +160,12 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <div class="acts"><button type="button" class="btn del" id="f-del">Удалить</button><button type="button" class="btn" id="f-cancel">Отмена</button><button class="btn pri" type="submit">Сохранить</button></div>
 </form></div>
 
+<div class="veil" id="dveil"><div class="sheet">
+  <h2>Удалить препарат?</h2>
+  <p class="ps" id="dname"></p>
+  <div class="acts"><button type="button" class="btn" id="dcancel">Не удалять</button><button type="button" class="btn pri" id="dok">Удалить</button></div>
+</div></div>
+
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">Вернуть</button></div>
 
 <script>
@@ -342,7 +348,7 @@ function kit() {
 function render() {
   tiles(); chips(); setSync();
   $('main').innerHTML = kit();
-  $('mode').innerHTML = API_URL ? (S.user ? '<button class="lo" id="logout">Выйти из аккаунта</button>' : '') : 'Локальный режим: данные хранятся только на этом устройстве.';
+  $('mode').innerHTML = API_URL ? (S.user ? '<button class="lo" id="logout">Выйти из аккаунта</button>' + (NATIVE ? `<br>версия ${esc(WEB_VERSION)}` : '') : '') : 'Локальный режим: данные хранятся только на этом устройстве.';
   $('qc').hidden = !ui.q;
   syncBack();
 }
@@ -399,7 +405,8 @@ function syncBack() {
 addEventListener('popstate', () => {
   if (skipPop) { skipPop = false; return; }
   armed = false;
-  if (document.querySelector('.veil.open')) { document.querySelectorAll('.veil').forEach(v => v.classList.remove('open')); ui.editing = null; }
+  const open = [...document.querySelectorAll('.veil.open')];
+  if (open.length) { const v = open[open.length - 1]; v.classList.remove('open'); if (v.id === 'veil') ui.editing = null; }
   else if (ui.q) { ui.q = ''; $('q').value = ''; $('q').blur(); }
   else { ui.cat = ''; ui.stock = ''; ui.quick = ''; keepUi(); scrollTo(0, 0); }
   render();
@@ -412,6 +419,11 @@ function submit(e) {
   const i = S.items.findIndex(x => x.id === it.id);
   if (i >= 0) S.items[i] = {...S.items[i], ...it}; else S.items.push({...it, id: 'tmp' + Date.now()});
   closeAll(); render(); run('save', {item: it});
+}
+function askDel(id) {
+  const x = S.items.find(x => x.id === id); if (!x) return;
+  ui.delId = id; $('dname').textContent = `«${x.name}» пропадёт из аптечки у всех.`;
+  $('dveil').classList.add('open'); syncBack();
 }
 function del(id) {
   const x = S.items.find(x => x.id === id); if (!x) return;
@@ -445,7 +457,7 @@ $('q').addEventListener('input', e => { ui.q = e.target.value; $('main').innerHT
 $('qc').addEventListener('click', () => { ui.q = ''; $('q').value = ''; render(); $('q').focus(); });
 $('main').addEventListener('click', e => {
   const s = e.target.closest('[data-s]'); if (s) return cycle(s.dataset.s);
-  const d = e.target.closest('[data-d]'); if (d) return del(d.dataset.d);
+  const d = e.target.closest('[data-d]'); if (d) return askDel(d.dataset.d);
   const t = e.target.closest('[data-e]'); if (t) return openForm(t.dataset.e);
   if (e.target.id === 'seed') { e.target.disabled = true; fetch('data.json').then(r => r.json()).then(items => run('import', {items: items.map(clean), mode: 'merge'})).catch(x => toast('Не удалось загрузить список: ' + x.message)); }
 });
@@ -457,7 +469,9 @@ $('add2').addEventListener('click', () => openForm(null));
 $('f-stock').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.fstock = b.dataset.s; segs(); } });
 $('form').addEventListener('submit', submit);
 $('f-cancel').addEventListener('click', closeAll);
-$('f-del').addEventListener('click', () => del(ui.editing));
+$('f-del').addEventListener('click', () => askDel(ui.editing));
+$('dok').addEventListener('click', () => del(ui.delId));
+$('dcancel').addEventListener('click', () => { $('dveil').classList.remove('open'); syncBack(); });
 document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v) closeAll(); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); } });
 $('toastB').addEventListener('click', undo);
@@ -493,6 +507,8 @@ async function checkUpdate() {
 }
 
 if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const AppP = NATIVE && Capacitor.Plugins.App;
+if (AppP) AppP.addListener('backButton', () => { if (armed) history.back(); else AppP.exitApp(); });
 if (NATIVE) { checkUpdate(); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); }); }
 if (!API_URL) boot();
 else if (NATIVE) { if (S.items.length) { $('app').hidden = false; render(); } boot(); }
