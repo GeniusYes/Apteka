@@ -377,7 +377,14 @@ function render() {
 const clock = () => { const d = new Date(); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 async function run(a, p) {
   ui.pending++; setSync();
-  try { S = await api(a, p); ls.set('apteka-cache', S); ui.err = ''; ui.synced = clock(); }
+  try {
+    S = await api(a, p); ls.set('apteka-cache', S); ui.err = ''; ui.synced = clock();
+    if (API_URL && a === 'getAll' && S.isOwner && !S.items.length && !S.log.length) {
+      const items = await (await fetch('data.json')).json();
+      S = await api('import', {items: items.map(clean), mode: 'merge'}); ls.set('apteka-cache', S);
+      toast('Загрузил ваш список: ' + S.items.length + ' лекарств.');
+    }
+  }
   catch (e) {
     if (e.message === 'noaccess') { ui.pending--; token = null; showGate(`У ${e.email} пока нет доступа. Попросите владельца аптечки добавить этот email во вкладке «Ещё».`); try { google.accounts.id.disableAutoSelect(); } catch (x) {} return; }
     ui.err = navigator.onLine ? 'ошибка: ' + e.message : 'нет сети, показываю сохранённое';
