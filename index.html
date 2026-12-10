@@ -356,7 +356,10 @@ function more() {
     <form class="li" id="famf"><input id="fam-e" type="email" required placeholder="email жены или другого члена семьи" style="flex:1;font-size:16px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:11px 12px"><button class="btn pri">Добавить</button></form></div>` :
     API_URL ? `<div class="grp"><span>Аккаунт</span></div><div class="panel"><div class="li"><span>${esc(S.user)}<small>общая база владельца: ${esc(S.owner || '')}</small></span></div></div>` : '';
   const log = S.log.length ? S.log.map(l => `<div class="li"><span><b>${esc(l.act)}</b>: ${esc(l.name)}${l.info && l.act !== 'Удалено' ? ` (${esc(LBL[l.info] || l.info)})` : ''}<small>${esc(short(l.by))}, ${esc(hm(l.at))}</small></span></div>`).join('') : '<div class="li"><span class="nt">Изменений пока не было.</span></div>';
-  return fam + `<div class="grp"><span>История изменений</span></div><div class="panel">${log}</div>
+  const bk = S.isOwner ? `<div class="grp"><span>Хранение</span></div><div class="panel">
+    <div class="li"><span>Основная база в скрытом хранилище вашего сервера<small>Копии: папка «Умная аптечка» на Google Диске, раз в сутки при изменениях${S.backupAt ? ', последняя ' + esc(hm(S.backupAt)) : ''}</small></span><button class="btn" id="bknow">Копия сейчас</button></div>
+    <div class="li"><span>Экспорт для Excel или для переноса<small>CSV открывается в Excel, JSON подходит для «Импорт»</small></span><button class="btn" id="expjson">JSON</button></div></div>` : '';
+  return fam + bk + `<div class="grp"><span>История изменений</span></div><div class="panel">${log}</div>
   ${API_URL ? '<div class="acts" style="margin:16px 0"><button class="btn" id="logout">Выйти из аккаунта</button></div>' : ''}`;
 }
 function render() {
@@ -441,6 +444,11 @@ function exportCsv() {
   a.download = `аптечка_${todayStr()}.csv`; document.body.appendChild(a); a.click(); a.remove();
   toast('Файл сохранён: откроется в Excel или Google Таблицах.');
 }
+function exportJson() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({app: 'apteka', savedAt: nowIso(), items: S.items}, null, 1)], {type: 'application/json'}));
+  a.download = `аптечка_${todayStr()}.json`; document.body.appendChild(a); a.click(); a.remove();
+}
 function parseCsv(t) {
   t = t.replace(/^﻿/, ''); const sep = (t.split('\n')[0].match(/;/g) || []).length >= (t.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
   const rows = []; let row = [], cur = '', q = false;
@@ -482,6 +490,8 @@ $('main').addEventListener('click', e => {
   const t = e.target.closest('[data-e]'); if (t) return openForm(t.dataset.e);
   const rm = e.target.closest('[data-rm]'); if (rm) return run('removeMember', {email: rm.dataset.rm});
   if (e.target.id === 'copy') copyList();
+  if (e.target.id === 'bknow') { run('backupNow'); toast('Сохраняю копию в папку «Умная аптечка»…'); }
+  if (e.target.id === 'expjson') exportJson();
   if (e.target.id === 'logout') { try { google.accounts.id.disableAutoSelect(); } catch (x) {} token = null; tokenExp = 0; ls.set('apteka-tok', null); ls.set('apteka-cache', null); S = {user: '', items: [], log: []}; showGate('Вы вышли. Войдите снова, когда понадобится.'); }
 });
 $('main').addEventListener('submit', e => { if (e.target.id !== 'famf') return; e.preventDefault(); run('addMember', {email: $('fam-e').value.trim()}); });

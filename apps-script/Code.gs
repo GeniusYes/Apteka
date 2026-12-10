@@ -1,19 +1,24 @@
 /**
- * Умная аптечка: сервер (Google Apps Script, привязан к Google Таблице на Диске владельца).
+ * Умная аптечка: сервер (отдельный проект Google Apps Script владельца).
  * Развёртывание: веб-приложение, «Запуск от имени: я», «Доступ: все».
- * Пускает только тех, кто вошёл через Google и чей email есть на листе «Семья» (владелец пускается всегда).
+ *
+ * Где лежат данные:
+ *  - основная база — в скрытом хранилище этого скрипта (Script Properties): её не видно на Google Диске;
+ *  - резервные копии — JSON-файлы в папке «Умная аптечка» на Диске владельца (раз в сутки при изменениях, хранятся 14 последних).
+ *
+ * Пускает только тех, кто вошёл через Google и чей email владелец добавил в семью (владелец пускается всегда).
  */
 var CLIENT_ID = '40855097002-9cjvld1k8m0pr392tv7t2of63f6n4ehi.apps.googleusercontent.com';
-var SHEET_ID = '1--NHflJEWBaENLxHKB_-icSxKYrmjPXrAP2tJQGBlFs';
-var SHEET = 'Лекарства', LOG = 'История', FAMILY = 'Семья';
-var COLS = ['ID', 'Название', 'Категория', 'Назначение', 'Остаток', 'Рецепт', 'Годен до', 'Примечания', 'Изменил', 'Изменено', 'Детям'];
-var HEAD = {};
-HEAD[SHEET] = COLS;
-HEAD[LOG] = ['Когда', 'Кто', 'Действие', 'Лекарство', 'Подробности'];
-HEAD[FAMILY] = ['Email', 'Добавил', 'Когда'];
+var BACKUP_FOLDER = 'Умная аптечка';
+var BACKUP_PREFIX = 'apteka_backup_';
+var BACKUP_KEEP = 14;
+var BACKUP_EVERY_MS = 24 * 3600 * 1000;
+var LOG_KEEP = 150;
+var CHUNK = 2500;
+var TZ = 'Asia/Almaty';
 
 function doGet() {
-  return json_({ok: true, app: 'apteka'});
+  return json_({ok: true, app: 'apteka', v: 3});
 }
 
 function doPost(e) {
@@ -53,155 +58,153 @@ function auth_(token) {
     email = String(info.email).toLowerCase();
     cache.put(key, email, Math.max(1, Math.min(3000, left)));
   }
-  if (email !== owner_() && members_().indexOf(email) < 0) throw new Error('NOACCESS:' + email);
+  if (email !== owner_() && load_().members.indexOf(email) < 0) throw new Error('NOACCESS:' + email);
   return email;
 }
 
-function members_() {
-  var v = sheet_(FAMILY).getDataRange().getValues();
-  v.shift();
-  return v.map(function (r) { return String(r[0]).trim().toLowerCase(); }).filter(String);
+/* ---------- скрытое хранилище ---------- */
+function load_() {
+  var p = PropertiesService.getScriptProperties();
+  var n = Number(p.getProperty('n') || 0), s = '';
+  for (var i = 0; i < n; i++) s += p.getProperty('d' + i) || '';
+  var db = s ? JSON.parse(s) : {};
+  db.items = db.items || [];
+  db.log = db.log || [];
+  db.members = db.members || [];
+  return db;
 }
 
-/* ---------- таблица ---------- */
-function ss_() {
-  return SpreadsheetApp.openById(SHEET_ID);
+function store_(db) {
+  db.updatedAt = new Date().toISOString();
+  var s = JSON.stringify(db), props = {}, n = Math.ceil(s.length / CHUNK);
+  for (var i = 0; i < n; i++) props['d' + i] = s.slice(i * CHUNK, (i + 1) * CHUNK);
+  var p = PropertiesService.getScriptProperties();
+  var old = Number(p.getProperty('n') || 0);
+  props.n = String(n);
+  p.setProperties(props, false);
+  for (var j = n; j < old; j++) p.deleteProperty('d' + j);
+  maybeBackup_(db, false);
 }
 
-function sheet_(name) {
-  var ss = ss_();
-  var s = ss.getSheetByName(name);
-  if (!s) {
-    s = ss.insertSheet(name);
-    s.appendRow(HEAD[name]);
-    s.setFrozenRows(1);
-    s.getRange(1, 1, 1, HEAD[name].length).setFontWeight('bold');
-  }
-  if (name === SHEET && s.getRange(1, 11).getValue() !== 'Детям') {
-    s.getRange(1, 11).setValue('Детям').setFontWeight('bold');
-    var n = s.getLastRow() - 1;
-    if (n > 0) {
-      var v = s.getRange(2, 1, n, 8).getValues();
-      s.getRange(2, 11, n, 1).setValues(v.map(function (r) {
-        return [/дет/i.test(r[3] + ' ' + r[7]) ? 'Да' : 'Нет'];
-      }));
-    }
-  }
-  return s;
+/* ---------- резервные копии на Диске ---------- */
+function folder_() {
+  var it = DriveApp.getFoldersByName(BACKUP_FOLDER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(BACKUP_FOLDER);
 }
 
-function fmt_(v, withTime) {
-  if (v instanceof Date) {
-    var tz = ss_().getSpreadsheetTimeZone();
-    return Utilities.formatDate(v, tz, withTime ? "yyyy-MM-dd'T'HH:mm:ss" : 'yyyy-MM-dd');
-  }
-  return v === null || v === undefined ? '' : String(v);
+function maybeBackup_(db, force) {
+  var p = PropertiesService.getScriptProperties();
+  var last = Number(p.getProperty('lastBackup') || 0);
+  if (!force && Date.now() - last < BACKUP_EVERY_MS) return '';
+  var tz = TZ;
+  var name = BACKUP_PREFIX + Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd_HH-mm') + '.json';
+  var f = folder_();
+  f.createFile(name, JSON.stringify({app: 'apteka', savedAt: new Date().toISOString(), items: db.items, members: db.members, log: db.log}, null, 1), 'application/json');
+  p.setProperty('lastBackup', String(Date.now()));
+  var files = [], fi = f.getFiles();
+  while (fi.hasNext()) { var x = fi.next(); if (x.getName().indexOf(BACKUP_PREFIX) === 0) files.push(x); }
+  files.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  files.slice(BACKUP_KEEP).forEach(function (x) { x.setTrashed(true); });
+  return name;
 }
 
-function toObj_(r) {
+/* ---------- данные ---------- */
+function stamp_() {
+  return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
+}
+
+function clean_(it, user) {
+  var t = function (s) { return String(s || '').trim().slice(0, 500); };
   return {
-    id: fmt_(r[0]), name: fmt_(r[1]), cat: fmt_(r[2]), purpose: fmt_(r[3]),
-    stock: fmt_(r[4]) || 'Много', rx: fmt_(r[5]) || 'Нет', exp: fmt_(r[6]),
-    notes: fmt_(r[7]), by: fmt_(r[8]), at: fmt_(r[9], true), kids: fmt_(r[10]) || 'Нет'
+    id: it.id, name: t(it.name), cat: t(it.cat), purpose: t(it.purpose), notes: t(it.notes),
+    stock: ['Много', 'Мало', 'Закончилось'].indexOf(it.stock) >= 0 ? it.stock : 'Много',
+    rx: it.rx === 'Да' ? 'Да' : 'Нет', kids: it.kids === 'Да' ? 'Да' : 'Нет',
+    exp: /^\d{4}-\d{2}-\d{2}$/.test(it.exp || '') ? it.exp : '',
+    by: user, at: stamp_()
   };
-}
-
-function row_(it, user) {
-  var stock = ['Много', 'Мало', 'Закончилось'].indexOf(it.stock) >= 0 ? it.stock : 'Много';
-  return [it.id, clip_(it.name), clip_(it.cat), clip_(it.purpose), stock, it.rx === 'Да' ? 'Да' : 'Нет',
-    /^\d{4}-\d{2}-\d{2}$/.test(it.exp || '') ? "'" + it.exp : '', clip_(it.notes), user, new Date(), it.kids === 'Да' ? 'Да' : 'Нет'];
-}
-
-function clip_(s) {
-  s = String(s || '').trim().slice(0, 500);
-  return /^[=+\-@]/.test(s) ? "'" + s : s;
-}
-
-function findRow_(s, id) {
-  var last = s.getLastRow();
-  if (last < 2) return 0;
-  var ids = s.getRange(2, 1, last - 1, 1).getValues();
-  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
-  return 0;
-}
-
-function log_(user, act, name, info) {
-  sheet_(LOG).appendRow([new Date(), user, act, name, info || '']);
 }
 
 function newId_() {
   return 'm' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
 }
 
-/* ---------- действия ---------- */
+function log_(db, user, act, name, info) {
+  db.log.unshift({at: stamp_(), by: user, act: act, name: String(name || ''), info: info || ''});
+  db.log = db.log.slice(0, LOG_KEEP);
+}
+
 function route_(user, action, p) {
-  if (action === 'getAll') return all_(user);
+  if (action === 'getAll') return view_(user, load_());
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  var db, isOwner = user === owner_();
   try {
-    var s = sheet_(SHEET), row;
+    db = load_();
+    var i, x;
     if (action === 'save') {
       var it = p.item || {};
       if (!String(it.name || '').trim()) throw new Error('Нужно название');
-      row = it.id ? findRow_(s, it.id) : 0;
-      if (!row) it.id = it.id && /^m[\w]+$/.test(it.id) ? it.id : newId_();
-      var vals = row_(it, user);
-      if (row) { s.getRange(row, 1, 1, COLS.length).setValues([vals]); log_(user, 'Изменено', it.name, it.stock); }
-      else { s.appendRow(vals); log_(user, p.restored ? 'Возвращено' : 'Добавлено', it.name, it.stock); }
+      i = -1;
+      for (var k = 0; k < db.items.length; k++) if (db.items[k].id === it.id) i = k;
+      if (i < 0) it.id = newId_();
+      x = clean_(it, user);
+      if (i >= 0) { db.items[i] = x; log_(db, user, 'Изменено', x.name, x.stock); }
+      else { db.items.push(x); log_(db, user, p.restored ? 'Возвращено' : 'Добавлено', x.name, x.stock); }
     } else if (action === 'setStock') {
-      row = findRow_(s, p.id);
-      if (row) {
-        s.getRange(row, 5).setValue(p.stock);
-        s.getRange(row, 9, 1, 2).setValues([[user, new Date()]]);
-        log_(user, 'Остаток', s.getRange(row, 2).getValue(), p.stock);
-      }
-    } else if (action === 'remove') {
-      row = findRow_(s, p.id);
-      if (row) { var nm = s.getRange(row, 2).getValue(); s.deleteRow(row); log_(user, 'Удалено', nm, ''); }
-    } else if (action === 'import') {
-      var items = (p.items || []).filter(function (x) { return x && String(x.name || '').trim(); }).slice(0, 2000);
-      if (p.mode === 'replace' && s.getLastRow() > 1) s.deleteRows(2, s.getLastRow() - 1);
-      var v = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, 2).getValues() : [];
-      var byName = {};
-      v.forEach(function (r, i) { byName[String(r[1]).trim().toLowerCase()] = i + 2; });
-      var add = [];
-      items.forEach(function (x) {
-        var r = byName[String(x.name).trim().toLowerCase()];
-        if (r) { x.id = s.getRange(r, 1).getValue(); s.getRange(r, 1, 1, COLS.length).setValues([row_(x, user)]); }
-        else { x.id = newId_(); add.push(row_(x, user)); }
+      db.items.forEach(function (y) {
+        if (y.id === p.id) { y.stock = clean_({stock: p.stock}).stock; y.by = user; y.at = stamp_(); log_(db, user, 'Остаток', y.name, y.stock); }
       });
-      if (add.length) s.getRange(s.getLastRow() + 1, 1, add.length, COLS.length).setValues(add);
-      log_(user, 'Импорт', items.length + ' шт.', p.mode === 'replace' ? 'с заменой' : 'добавление');
+    } else if (action === 'remove') {
+      db.items = db.items.filter(function (y) {
+        if (y.id === p.id) { log_(db, user, 'Удалено', y.name, ''); return false; }
+        return true;
+      });
+    } else if (action === 'import') {
+      var items = (p.items || []).filter(function (y) { return y && String(y.name || '').trim(); }).slice(0, 2000);
+      if (p.mode === 'replace') db.items = [];
+      var byName = {};
+      db.items.forEach(function (y, n) { byName[y.name.trim().toLowerCase()] = n; });
+      items.forEach(function (y) {
+        var n = byName[String(y.name).trim().toLowerCase()];
+        if (n !== undefined) { y.id = db.items[n].id; db.items[n] = clean_(y, user); }
+        else { y.id = newId_(); db.items.push(clean_(y, user)); byName[String(y.name).trim().toLowerCase()] = db.items.length - 1; }
+      });
+      log_(db, user, 'Импорт', items.length + ' шт.', p.mode === 'replace' ? 'с заменой' : 'добавление');
     } else if (action === 'addMember' || action === 'removeMember') {
-      if (user !== owner_()) throw new Error('Только владелец может менять семью');
+      if (!isOwner) throw new Error('Только владелец может менять семью');
       var em = String(p.email || '').trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new Error('Неверный email');
-      var f = sheet_(FAMILY), fv = f.getDataRange().getValues();
-      for (var i = fv.length - 1; i >= 1; i--) if (String(fv[i][0]).trim().toLowerCase() === em) f.deleteRow(i + 1);
-      if (action === 'addMember') f.appendRow([em, user, new Date()]);
-      log_(user, action === 'addMember' ? 'Доступ выдан' : 'Доступ снят', em, '');
+      db.members = db.members.filter(function (m) { return m !== em; });
+      if (action === 'addMember') db.members.push(em);
+      log_(db, user, action === 'addMember' ? 'Доступ выдан' : 'Доступ снят', em, '');
+    } else if (action === 'backupNow') {
+      if (!isOwner) throw new Error('Только владелец');
+      var name = maybeBackup_(db, true);
+      log_(db, user, 'Резервная копия', name, '');
     } else {
       throw new Error('Неизвестное действие');
     }
+    store_(db);
   } finally {
     lock.releaseLock();
   }
-  return all_(user);
+  return view_(user, db);
 }
 
-function all_(user) {
-  var v = sheet_(SHEET).getDataRange().getValues();
-  v.shift();
-  var lv = sheet_(LOG).getDataRange().getValues();
-  lv.shift();
-  var log = lv.slice(-80).reverse().map(function (r) {
-    return {at: fmt_(r[0], true), by: fmt_(r[1]), act: fmt_(r[2]), name: fmt_(r[3]), info: fmt_(r[4])};
-  });
+function view_(user, db) {
   var isOwner = user === owner_();
+  var last = Number(PropertiesService.getScriptProperties().getProperty('lastBackup') || 0);
   return {
     user: user, owner: owner_(), isOwner: isOwner,
-    members: isOwner ? members_() : [],
-    items: v.filter(function (r) { return r[0] !== ''; }).map(toObj_),
-    log: log
+    members: isOwner ? db.members : [],
+    items: db.items, log: db.log,
+    backupAt: isOwner && last ? Utilities.formatDate(new Date(last), TZ, "yyyy-MM-dd'T'HH:mm:ss") : ''
   };
+}
+
+/** Запустить один раз вручную из редактора: создаёт папку для копий и проверяет доступ. */
+function setup() {
+  var f = folder_();
+  Logger.log('Папка для резервных копий: ' + f.getUrl());
+  Logger.log('Лекарств в базе: ' + load_().items.length);
 }

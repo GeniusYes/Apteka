@@ -20,3 +20,8 @@
 
 ## Обновить сервер
 Вставить новый `apps-script/Code.gs` в редактор Apps Script → «Развертывание» → «Управление» → карандаш → Версия: «Новая» → «Развернуть». Ссылка не меняется.
+
+## Android-приложение (APK)
+Папка `android/` — оболочка Trusted Web Activity: открывает сайт в Chrome на весь экран, со своим значком.
+Сборка идёт на GitHub (`.github/workflows/build-apk.yml`) и кладёт файл на сайт:
+**https://geniusyes.github.io/Apteka/downloads/Apteka.apk**. Содержимое приложения обновляется вместе с сайтом.

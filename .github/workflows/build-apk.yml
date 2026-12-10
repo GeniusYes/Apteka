@@ -1,0 +1,80 @@
+name: Build Android APK
+
+# Собирает APK «Аптечка» (оболочка, открывающая сайт на весь экран через Chrome)
+# и кладёт его на сайт: https://geniusyes.github.io/Apteka/downloads/Apteka.apk
+# Само приложение обновляется вместе с сайтом, APK пересобирать нужно только при правках в папке android/.
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'android/**', '.github/workflows/build-apk.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      # Ключ подписи. Если в секретах репозитория есть APTEKA_KEYSTORE_BASE64 и APTEKA_KEY_PASS,
+      # используется он (подпись не меняется между сборками). Иначе создаётся новый ключ на эту сборку.
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.APTEKA_KEYSTORE_BASE64 }}
+          KEY_PASS: ${{ secrets.APTEKA_KEY_PASS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/apteka.jks"
+            echo "Using keystore from secrets"
+          else
+            KEY_PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/apteka.jks" -alias apteka -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KEY_PASS" -keypass "$KEY_PASS" -dname "CN=Apteka, O=Family, C=KZ"
+            echo "::warning::No signing secrets, generated a one-off key"
+          fi
+          echo "::add-mask::$KEY_PASS"
+          echo "APTEKA_KEY_PASS=$KEY_PASS" >> $GITHUB_ENV
+          echo "APTEKA_KEYSTORE=$RUNNER_TEMP/apteka.jks" >> $GITHUB_ENV
+          FP=$(keytool -list -v -keystore "$RUNNER_TEMP/apteka.jks" -alias apteka -storepass "$KEY_PASS" | grep 'SHA256:' | head -n1 | sed 's/.*SHA256: //')
+          echo "CERT_SHA256=$FP" >> $GITHUB_ENV
+          echo "Certificate SHA-256: $FP"
+
+      - name: Build release APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle -p android assembleRelease --no-daemon --stacktrace
+
+      - name: Publish APK to the site
+        run: |
+          mkdir -p downloads
+          cp android/app/build/outputs/apk/release/app-release.apk downloads/Apteka.apk
+          STAMP=$(TZ=Asia/Almaty date '+%Y-%m-%d %H:%M')
+          printf '{\n  "version": "1.0.%s",\n  "built": "%s",\n  "cert_sha256": "%s"\n}\n' "${{ github.run_number }}" "$STAMP" "$CERT_SHA256" > downloads/apk.json
+          cat downloads/apk.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads
+          git commit -m "APK 1.0.${{ github.run_number }}"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Apteka-1.0.${{ github.run_number }}
+          path: downloads/Apteka.apk
