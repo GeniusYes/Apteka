@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Умная аптечка</title>
+<meta name="description" content="Семейная аптечка: список лекарств с поиском, остатками и общей базой на Google Диске.">
+<meta name="theme-color" content="#d7262e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--page:light-dark(#f4f5f7,#0d0e10);--ink:light-dark(#1b1d22,#eceef2);--mute:light-dark(#656a75,#9aa0ab);--line:light-dark(#e3e5e9,#2a2c32);--soft:light-dark(#f5f5f7,#1c1d21);--red:#d7262e;--red2:light-dark(#b81d25,#ef5a60);--amb:light-dark(#a25e00,#f0a63a);--ambbg:light-dark(#fff3df,#3a2a12);--okc:light-dark(#1f6b45,#6fd19c);--okbg:light-dark(#e6f4ec,#14301f);--nobg:light-dark(#eceef1,#2a2c32);--kid:light-dark(#2459c4,#8fb4ff);--kidbg:light-dark(#e8efff,#1b2540)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+input[type=search]::-webkit-search-cancel-button{display:none}
+html,body{min-height:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 "Golos Text",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+.lid{background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px));border-radius:0 0 22px 22px}
+.wrap{max-width:1180px;margin:0 auto}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cross{width:40px;height:40px;flex:none}
+.ttl{flex:1;min-width:150px}
+h1{font:700 clamp(22px,4vw,30px)/1.05 Unbounded,sans-serif;letter-spacing:-.02em;margin:0}
+.sub{font-size:13px;opacity:.9;margin-top:4px;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#7dffb0;flex:none}.dot.busy{background:#ffd36b}.dot.err{background:#fff;box-shadow:0 0 0 2px #ffd36b}
+.hb{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.hb svg{width:20px;height:20px;flex:none}
+.hb.ico{width:44px;padding:0;justify-content:center}
+.hb.add{background:#fff;color:var(--red2)}
+.hbs{display:flex;gap:8px;flex-wrap:wrap}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px}
+.tile{background:rgba(255,255,255,.13);border:0;border-radius:14px;padding:9px 10px 10px;color:#fff;text-align:left}
+.tile b{display:block;font:700 clamp(20px,5vw,28px)/1.1 Unbounded,sans-serif}
+.tile span{font-size:13px;opacity:.95}
+.tile.on{background:#fff;color:var(--red2)}
+.bar{position:sticky;top:0;z-index:5;background:var(--page);padding:12px max(16px,env(safe-area-inset-left,0px)) 6px}
+.search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:0 12px}
+.search:focus-within{border-color:var(--red)}
+.search input{border:0;background:none;outline:none;height:50px;flex:1;font-size:17px}
+.clr{border:0;background:none;width:36px;height:36px;color:var(--mute);font-size:20px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 14px;height:38px;font-size:14px;white-space:nowrap}
+.chip i{font-style:normal;color:var(--mute);margin-left:6px;font-size:13px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip.on i{color:inherit;opacity:.7}
+.chip.q.on{background:var(--red);border-color:var(--red);color:#fff}
+main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(110px + env(safe-area-inset-bottom,0px))}
+.shown{font-size:14px;color:var(--mute);margin:8px 0 4px}
+.grp{font:600 14px/1.2 "Golos Text",sans-serif;color:var(--mute);margin:20px 0 8px;display:flex;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.card.low{border-color:light-dark(#f2c58a,#6a4a1c)}.card.out{opacity:.78}
+.card .t{flex:1;cursor:pointer}
+.nm{font-weight:600;font-size:17px;line-height:1.25}
+.bdg{display:inline-flex;gap:4px;margin-left:4px;vertical-align:2px}
+.rx,.kd{font:700 11px/1 "Golos Text";border-radius:5px;padding:3px 5px}
+.rx{color:var(--red2);border:1.5px solid var(--red2)}
+.kd{color:var(--kid);background:var(--kidbg)}
+.ps{color:var(--mute);font-size:14px;margin-top:3px}
+.nt{font-size:13px;color:var(--mute);margin-top:3px}
+.ex{font-size:13px;margin-top:3px;color:var(--amb);font-weight:600}.ex.bad{color:var(--red2)}
+.ft{display:flex;align-items:center;gap:6px;margin-top:8px}
+.ft .sp{flex:1}
+.pill{border:0;border-radius:999px;height:36px;padding:0 14px;font-size:14px;font-weight:600;white-space:nowrap}
+.s-ok{background:var(--okbg);color:var(--okc)}.s-low{background:var(--ambbg);color:var(--amb)}.s-out{background:var(--nobg);color:var(--mute)}
+.ib{border:0;background:none;width:40px;height:40px;border-radius:10px;color:var(--mute);display:grid;place-items:center}
+.ib:hover{background:var(--soft)}.ib svg{width:19px;height:19px}
+.cat{font-size:12px;color:var(--mute);background:var(--soft);border-radius:6px;padding:2px 7px;align-self:flex-start;margin-bottom:4px}
+.empty{text-align:center;color:var(--mute);padding:48px 16px}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--red);color:#fff;border:0;border-radius:18px;height:56px;padding:0 20px 0 16px;font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(215,38,46,.35)}
+.fab svg{width:22px;height:22px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tab{border:0;background:none;height:62px;font-size:14px;font-weight:600;color:var(--mute);position:relative}
+.tab.on{color:var(--red2)}.tab.on::after{content:"";position:absolute;left:30%;right:30%;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--red)}
+.tab em{font-style:normal;background:var(--red);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:4px}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:6px 16px;max-width:760px}
+.li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.li:last-child{border-bottom:0}
+.li small{display:block;color:var(--mute);font-size:13px}
+.btn{border:1px solid var(--line);background:var(--soft);border-radius:12px;height:46px;padding:0 16px;font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.del{color:var(--red2);background:none}
+.veil{position:fixed;inset:0;z-index:20;background:rgba(10,10,14,.45);display:none;align-items:flex-end;justify-content:center}
+.veil.open{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:600px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+@media(min-width:700px){.veil{align-items:center}.sheet{border-radius:22px;padding:22px}}
+.sheet h2{font:700 20px/1.15 Unbounded,sans-serif;margin:4px 0 14px}
+.fld{display:block;margin-bottom:12px}
+.fld>span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.fld input,.fld select,.fld textarea{width:100%;font-size:16px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:11px 12px}
+.fld textarea{min-height:64px;resize:vertical}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:600;font-size:14px;padding:0 4px}
+.seg button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.acts .pri{flex:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:none;align-items:center;gap:12px;max-width:calc(100% - 32px);font-size:15px}
+.toast.open{display:flex}
+.toast button{background:none;border:0;color:#ff8a8f;font-weight:700;height:36px}
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--red);color:#fff;text-align:center}
+.gate .box{max-width:380px}
+.gate h1{font-size:34px;margin:16px 0 8px}
+.gate p{opacity:.95;margin:0 0 20px}
+.gate .w{background:#fff;color:var(--ink);border-radius:18px;padding:18px;display:grid;justify-items:center;gap:10px}
+.gate small{color:var(--mute);font-size:13px}
+.mode{font-size:13px;color:var(--mute);text-align:center;padding:14px 16px 0}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile.rxt{display:none}.hb .lb{display:none}.hb{width:44px;padding:0;justify-content:center}.hb.add{display:none}}
+@media(min-width:701px){.fab{display:none}}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.4}}}
+</style>
+</head>
+<body>
+<div class="gate" id="gate" hidden><div class="box">
+  <svg width="64" height="64" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#fff"/><path d="M15 8h8v7h7v8h-7v7h-8v-7H8v-8h7z" fill="#d7262e"/></svg>
+  <h1>Умная аптечка</h1>
+  <p>Общая семейная аптечка. Войдите своим Google-аккаунтом.</p>
+  <div class="w"><div id="gbtn"></div><small id="gmsg">Пускает только членов семьи, которых добавил владелец.</small></div>
+</div></div>
+
+<div id="app" hidden>
+<header class="lid"><div class="wrap">
+  <div class="top">
+    <svg class="cross" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#fff"/><path d="M15 8h8v7h7v8h-7v7h-8v-7H8v-8h7z" fill="#d7262e"/></svg>
+    <div class="ttl"><h1>Аптечка</h1><div class="sub"><i class="dot busy" id="dot"></i><span id="syncT">загрузка</span></div></div>
+    <div class="hbs">
+      <button class="hb add" id="add2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lb">Добавить</span></button>
+      <button class="hb" id="exp" aria-label="Экспорт"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg><span class="lb">Экспорт</span></button>
+      <button class="hb" id="imp" aria-label="Импорт"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 19h14"/></svg><span class="lb">Импорт</span></button>
+      <button class="hb ico" id="refresh" aria-label="Обновить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
+    </div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+</div></header>
+<div class="bar" id="bar"><div class="wrap">
+  <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Поиск по названию, веществу или симптому" autocomplete="off" enterkeyhint="search"><button class="clr" id="qc" aria-label="Очистить" hidden>×</button></label>
+  <div class="chips" id="quick"></div>
+  <div class="chips" id="chips"></div>
+</div></div>
+<main><div class="wrap" id="main"></div><p class="mode" id="mode"></p></main>
+<button class="fab" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Добавить</button>
+<nav><div>
+  <button class="tab on" data-v="kit">Аптечка</button>
+  <button class="tab" data-v="shop">Купить</button>
+  <button class="tab" data-v="more">Ещё</button>
+</div></nav>
+</div>
+
+<div class="veil" id="veil"><form class="sheet" id="form" autocomplete="off">
+  <h2 id="fT">Новое лекарство</h2>
+  <label class="fld"><span>Название и форма выпуска</span><input id="f-name" required placeholder="Например, Нурофен (таблетки 200 мг)"></label>
+  <label class="fld"><span>Категория</span><input id="f-cat" list="cats" placeholder="Выберите или впишите свою"><datalist id="cats"></datalist></label>
+  <label class="fld"><span>Для чего применяется / симптомы</span><input id="f-purpose" placeholder="Температура, головная боль"></label>
+  <div class="fld"><span>Остаток в аптечке</span><div class="seg" id="f-stock"><button type="button" data-s="Много">Есть</button><button type="button" data-s="Мало">Мало</button><button type="button" data-s="Закончилось">Закончилось</button></div></div>
+  <div class="row2">
+    <label class="chk"><input type="checkbox" id="f-rx"> По рецепту</label>
+    <label class="chk"><input type="checkbox" id="f-kids"> Подходит детям</label>
+  </div>
+  <label class="fld"><span>Годен до</span><input id="f-exp" type="date"></label>
+  <label class="fld"><span>Примечания</span><textarea id="f-notes" placeholder="Дозировка, сколько осталось, кому"></textarea></label>
+  <p class="nt" id="f-by"></p>
+  <div class="acts"><button type="button" class="btn del" id="f-del">Удалить</button><button type="button" class="btn" id="f-cancel">Отмена</button><button class="btn pri" type="submit">Сохранить</button></div>
+</form></div>
+
+<div class="veil" id="iveil"><div class="sheet">
+  <h2>Импорт</h2>
+  <p class="ps">Файл .json или .csv (из экспорта этой аптечки или из Excel: столбцы «Название», «Категория», «Назначение», «Остаток», «Рецепт»).</p>
+  <label class="fld"><span>Файл</span><input type="file" id="ifile" accept=".json,.csv,text/csv,application/json"></label>
+  <p class="nt" id="iinfo"></p>
+  <div class="acts"><button class="btn" id="icancel">Отмена</button><button class="btn" id="ireplace" disabled>Заменить всё</button><button class="btn pri" id="imerge" disabled>Добавить и обновить</button></div>
+</div></div>
+
+<div class="toast" id="toast"><span id="toastT"></span><button id="toastB">Вернуть</button></div>
+
+<script>
+{
+/* ======== настройки ======== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzBWhg0sawSFGY7z4wOT5PpPQyxSvYyKdj9ENl2ng2R1aWf1DnbQX8vpNOOF8tOrOYKRg/exec';  // ссылка веб-приложения Apps Script (…/exec). Пусто = локальный режим на этом устройстве.
+const CLIENT_ID = '40855097002-9cjvld1k8m0pr392tv7t2of63f6n4ehi.apps.googleusercontent.com';
+
+const STOCKS = ['Много', 'Мало', 'Закончилось'];
+const LBL = {'Много': 'Есть', 'Мало': 'Мало', 'Закончилось': 'Закончилось'};
+const CLS = {'Много': 's-ok', 'Мало': 's-low', 'Закончилось': 's-out'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const ls = {get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const p2 = n => String(n).padStart(2, '0');
+const nowIso = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}:00`; };
+const todayStr = () => nowIso().slice(0, 10);
+
+/* ======== вход через Google ======== */
+let token = null, tokenExp = 0, waiters = [];
+const jwt = t => { try { return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return {}; } };
+function onCred(r) {
+  prompting = false; token = r.credential; const p = jwt(token); tokenExp = (p.exp || 0) * 1000;
+  ls.set('apteka-hint', p.email || ''); $('gate').hidden = true; $('app').hidden = false;
+  const w = waiters; waiters = []; w.forEach(f => f(token));
+  if (!booted) boot();
+}
+function showGate(msg) {
+  $('app').hidden = true; $('gate').hidden = false;
+  if (msg) $('gmsg').textContent = msg;
+  if (window.google && google.accounts) google.accounts.id.renderButton($('gbtn'), {theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ru'});
+}
+function gsiInit() {
+  google.accounts.id.initialize({client_id: CLIENT_ID, callback: onCred, auto_select: true, cancel_on_tap_outside: false, use_fedcm_for_prompt: true, login_hint: ls.get('apteka-hint') || undefined});
+}
+let prompting = false;
+function getToken() {
+  if (token && Date.now() < tokenExp - 120000) return Promise.resolve(token);
+  return new Promise(res => {
+    waiters.push(res);
+    if (prompting) return;
+    prompting = true;
+    try {
+      google.accounts.id.prompt(n => {
+        if ((n.isNotDisplayed && n.isNotDisplayed()) || (n.isSkippedMoment && n.isSkippedMoment()) || (n.isDismissedMoment && n.isDismissedMoment() && n.getDismissedReason && n.getDismissedReason() !== 'credential_returned')) {
+          prompting = false;
+          if (!token || Date.now() >= tokenExp) showGate(S.items.length ? 'Войдите снова, чтобы продолжить.' : '');
+        }
+      });
+    } catch (e) { prompting = false; showGate(); }
+  });
+}
+
+/* ======== сервер: Apps Script или локально ======== */
+async function remote(action, payload) {
+  const t = await getToken();
+  const r = await fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({token: t, action, payload})});
+  const j = await r.json();
+  if (!j.ok) {
+    if (j.error === 'AUTH') { token = null; tokenExp = 0; return remote(action, payload); }
+    if (/^NOACCESS:/.test(j.error)) { const e = new Error('noaccess'); e.email = j.error.slice(9); throw e; }
+    throw new Error(j.error);
+  }
+  return j.data;
+}
+const local = (() => {
+  const K = 'apteka-local-v1'; let st = ls.get(K);
+  const save = () => ls.set(K, st);
+  const lg = (act, name, info) => { st.log.unshift({at: nowIso(), by: 'это устройство', act, name, info: info || ''}); st.log = st.log.slice(0, 80); };
+  const nid = () => 'm' + Math.random().toString(36).slice(2, 12);
+  const all = () => { save(); return {user: 'это устройство', isOwner: false, items: st.items.map(x => ({...x})), log: st.log.slice()}; };
+  return async (action, p) => {
+    if (!st) { let seed = []; try { seed = await (await fetch('data.json')).json(); } catch (e) {} st = {items: seed, log: []}; }
+    if (action === 'save') { const it = {...p.item, by: 'это устройство', at: nowIso()}; const i = st.items.findIndex(x => x.id === it.id); if (i >= 0) { st.items[i] = it; lg('Изменено', it.name, it.stock); } else { it.id = nid(); st.items.push(it); lg(p.restored ? 'Возвращено' : 'Добавлено', it.name, it.stock); } }
+    if (action === 'setStock') { const x = st.items.find(x => x.id === p.id); if (x) { x.stock = p.stock; x.at = nowIso(); lg('Остаток', x.name, p.stock); } }
+    if (action === 'remove') { const x = st.items.find(x => x.id === p.id); st.items = st.items.filter(x => x.id !== p.id); if (x) lg('Удалено', x.name); }
+    if (action === 'import') { if (p.mode === 'replace') st.items = []; p.items.forEach(n => { const x = st.items.find(x => x.name.trim().toLowerCase() === n.name.trim().toLowerCase()); if (x) Object.assign(x, n, {id: x.id}); else st.items.push({...n, id: nid()}); }); lg('Импорт', p.items.length + ' шт.', p.mode === 'replace' ? 'с заменой' : 'добавление'); }
+    return all();
+  };
+})();
+const api = (a, p) => API_URL ? remote(a, p || {}) : local(a, p || {});
+
+/* ======== состояние ======== */
+let S = ls.get('apteka-cache') || {user: '', items: [], log: []};
+const ui = {view: 'kit', q: '', cat: '', stock: '', quick: '', editing: null, fstock: 'Много', pending: 0, synced: '', err: '', undo: null, imp: null};
+Object.assign(ui, ls.get('apteka-ui') || {});
+ui.pending = 0; ui.editing = null; ui.undo = null; ui.err = ''; ui.q = '';
+const keepUi = () => ls.set('apteka-ui', {view: ui.view, cat: ui.cat, stock: ui.stock, quick: ui.quick});
+
+const expInfo = e => {
+  if (!e) return null; const [y, m, d] = e.split('-').map(Number); if (!y) return null;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(y, m - 1, d) - t) / 864e5), txt = `${p2(d)}.${p2(m)}.${y}`;
+  if (days < 0) return {bad: true, t: `Просрочено с ${txt}`};
+  if (days <= 60) return {t: `Годен до ${txt}, осталось ${days} дн.`};
+  return {t: `Годен до ${txt}`, quiet: true};
+};
+const hm = iso => { if (!iso) return ''; const [d, t] = iso.split('T'); const [, m, dd] = d.split('-'); return (d === todayStr() ? 'сегодня' : `${dd}.${m}`) + (t ? ' в ' + t.slice(0, 5) : ''); };
+const short = e => (e || '').split('@')[0];
+const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е');
+
+/* ======== отрисовка ======== */
+function setSync() {
+  $('dot').className = 'dot' + (ui.pending ? ' busy' : ui.err ? ' err' : '');
+  $('syncT').textContent = ui.pending ? 'сохраняю…' : ui.err ? ui.err : (S.user ? short(S.user) + (ui.synced ? ', обновлено ' + ui.synced : '') : '');
+}
+function tiles() {
+  const n = f => S.items.filter(f).length;
+  const t = [['', S.items.length, 'Всего', ''], ['Много', n(x => x.stock === 'Много'), 'Есть', ''], ['Мало', n(x => x.stock === 'Мало'), 'Мало', ''], ['Закончилось', n(x => x.stock === 'Закончилось'), 'Нет', ''], ['rx', n(x => x.rx === 'Да'), 'По рецепту', 'rxt']];
+  $('tiles').innerHTML = t.map(([k, v, l, c]) => `<button class="tile ${c}${ui.view === 'kit' && (k === 'rx' ? ui.quick === 'rx' : ui.stock === k && !(k === '' && ui.quick)) ? ' on' : ''}" data-k="${k}"><b>${v}</b><span>${l}</span></button>`).join('');
+}
+const cats = () => [...new Set(S.items.map(x => x.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
+function chips() {
+  const c = cats();
+  if (ui.cat && !c.includes(ui.cat)) ui.cat = '';
+  const Q = [['low', 'Заканчивается'], ['rx', 'Рецептурные'], ['kids', 'Для детей'], ['exp', 'Срок годности']];
+  $('quick').innerHTML = Q.map(([k, l]) => `<button class="chip q${ui.quick === k ? ' on' : ''}" data-q="${k}">${l}</button>`).join('');
+  $('chips').innerHTML = [['', 'Все', S.items.length], ...c.map(x => [x, x, S.items.filter(i => i.cat === x).length])].map(([k, l, n]) => `<button class="chip${ui.cat === k ? ' on' : ''}" data-c="${esc(k)}">${esc(l)}<i>${n}</i></button>`).join('');
+  $('cats').innerHTML = c.map(x => `<option value="${esc(x)}">`).join('');
+}
+const I = {
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>'
+};
+function card(x, showCat) {
+  const e = expInfo(x.exp);
+  return `<article class="card ${x.stock === 'Мало' ? 'low' : x.stock === 'Закончилось' ? 'out' : ''}">
+    ${showCat && x.cat ? `<span class="cat">${esc(x.cat)}</span>` : ''}
+    <div class="t" data-e="${esc(x.id)}">
+      <div class="nm">${esc(x.name)}<span class="bdg">${x.rx === 'Да' ? '<span class="rx">Рецепт</span>' : ''}${x.kids === 'Да' ? '<span class="kd">Детям</span>' : ''}</span></div>
+      ${x.purpose ? `<div class="ps">${esc(x.purpose)}</div>` : ''}
+      ${x.notes ? `<div class="nt">${esc(x.notes)}</div>` : ''}
+      ${e ? `<div class="${e.quiet ? 'nt' : 'ex' + (e.bad ? ' bad' : '')}">${esc(e.t)}</div>` : ''}
+    </div>
+    <div class="ft"><button class="pill ${CLS[x.stock] || 's-ok'}" data-s="${esc(x.id)}" title="Нажмите, чтобы сменить остаток">${esc(LBL[x.stock] || x.stock)}</button><span class="sp"></span>
+    <button class="ib" data-e="${esc(x.id)}" aria-label="Изменить">${I.edit}</button><button class="ib" data-d="${esc(x.id)}" aria-label="Удалить">${I.del}</button></div>
+  </article>`;
+}
+function filtered() {
+  const words = norm(ui.q).split(/\s+/).filter(Boolean);
+  return S.items.filter(x => {
+    if (ui.stock && x.stock !== ui.stock) return false;
+    if (ui.cat && x.cat !== ui.cat) return false;
+    if (ui.quick === 'low' && x.stock === 'Много') return false;
+    if (ui.quick === 'rx' && x.rx !== 'Да') return false;
+    if (ui.quick === 'kids' && x.kids !== 'Да') return false;
+    if (ui.quick === 'exp') { const e = expInfo(x.exp); if (!e || e.quiet) return false; }
+    const hay = norm([x.name, x.purpose, x.notes, x.cat].join(' '));
+    return words.every(w => hay.includes(w));
+  });
+}
+function kit() {
+  const L = filtered();
+  const head = `<p class="shown">Показано: ${L.length} из ${S.items.length}</p>`;
+  if (!L.length) return head + `<div class="empty">${S.items.length ? 'Ничего не нашлось. Попробуйте другое слово или снимите фильтр.' : 'Аптечка пуста. Нажмите «Добавить».'}</div>`;
+  if (ui.q.trim()) return head + `<div class="grid">${L.sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(x => card(x, true)).join('')}</div>`;
+  const g = {};
+  L.forEach(x => (g[x.cat || 'Без категории'] ||= []).push(x));
+  return head + Object.keys(g).sort((a, b) => a.localeCompare(b, 'ru')).map(k => `<div class="grp"><span>${esc(k)}</span><span>${g[k].length}</span></div><div class="grid">` + g[k].sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(x => card(x)).join('') + '</div>').join('');
+}
+function shop() {
+  const L = S.items.filter(x => x.stock !== 'Много').sort((a, b) => (a.stock === 'Закончилось' ? 0 : 1) - (b.stock === 'Закончилось' ? 0 : 1) || a.name.localeCompare(b.name, 'ru'));
+  const ex = S.items.filter(x => { const e = expInfo(x.exp); return e && e.bad; });
+  if (!L.length && !ex.length) return '<div class="empty">Докупать ничего не нужно.</div>';
+  return `<div class="grp"><span>Закончилось или мало</span><span>${L.length}</span></div><div class="grid">${L.map(x => card(x, true)).join('')}</div>
+  ${ex.length ? `<div class="grp"><span>Просрочено, заменить</span><span>${ex.length}</span></div><div class="grid">${ex.map(x => card(x, true)).join('')}</div>` : ''}
+  <div class="acts" style="margin:16px 0"><button class="btn pri" id="copy">Скопировать список покупок</button></div><p class="nt" id="copied"></p>`;
+}
+function more() {
+  const fam = S.isOwner ? `<div class="grp"><span>Семья: у кого есть доступ</span></div><div class="panel">
+    <div class="li"><span>${esc(S.user)}<small>владелец, база на вашем Google Диске</small></span></div>
+    ${(S.members || []).map(m => `<div class="li"><span>${esc(m)}</span><button class="btn del" data-rm="${esc(m)}">Убрать</button></div>`).join('')}
+    <form class="li" id="famf"><input id="fam-e" type="email" required placeholder="email жены или другого члена семьи" style="flex:1;font-size:16px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:11px 12px"><button class="btn pri">Добавить</button></form></div>` :
+    API_URL ? `<div class="grp"><span>Аккаунт</span></div><div class="panel"><div class="li"><span>${esc(S.user)}<small>общая база владельца: ${esc(S.owner || '')}</small></span></div></div>` : '';
+  const log = S.log.length ? S.log.map(l => `<div class="li"><span><b>${esc(l.act)}</b>: ${esc(l.name)}${l.info && l.act !== 'Удалено' ? ` (${esc(LBL[l.info] || l.info)})` : ''}<small>${esc(short(l.by))}, ${esc(hm(l.at))}</small></span></div>`).join('') : '<div class="li"><span class="nt">Изменений пока не было.</span></div>';
+  return fam + `<div class="grp"><span>История изменений</span></div><div class="panel">${log}</div>
+  ${API_URL ? '<div class="acts" style="margin:16px 0"><button class="btn" id="logout">Выйти из аккаунта</button></div>' : ''}`;
+}
+function render() {
+  tiles(); chips(); setSync();
+  $('bar').hidden = ui.view !== 'kit';
+  $('add').hidden = ui.view === 'more';
+  $('main').innerHTML = ui.view === 'kit' ? kit() : ui.view === 'shop' ? shop() : more();
+  const need = S.items.filter(x => x.stock !== 'Много').length;
+  document.querySelectorAll('.tab').forEach(b => { b.classList.toggle('on', b.dataset.v === ui.view); if (b.dataset.v === 'shop') b.innerHTML = 'Купить' + (need ? `<em>${need}</em>` : ''); });
+  $('mode').textContent = API_URL ? '' : 'Локальный режим: данные хранятся только на этом устройстве.';
+  $('qc').hidden = !ui.q;
+}
+
+/* ======== синхронизация ======== */
+const clock = () => { const d = new Date(); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+async function run(a, p) {
+  ui.pending++; setSync();
+  try { S = await api(a, p); ls.set('apteka-cache', S); ui.err = ''; ui.synced = clock(); }
+  catch (e) {
+    if (e.message === 'noaccess') { ui.pending--; token = null; showGate(`У ${e.email} пока нет доступа. Попросите владельца аптечки добавить этот email во вкладке «Ещё».`); try { google.accounts.id.disableAutoSelect(); } catch (x) {} return; }
+    ui.err = navigator.onLine ? 'ошибка: ' + e.message : 'нет сети, показываю сохранённое';
+    if (a !== 'getAll') toast('Не сохранилось: ' + (navigator.onLine ? e.message : 'нет интернета') + '. Попробуйте ещё раз.');
+  }
+  ui.pending--; render();
+}
+const refresh = () => { if (!ui.pending && !document.querySelector('.veil.open')) run('getAll'); };
+
+/* ======== действия ======== */
+function cycle(id) {
+  const x = S.items.find(x => x.id === id); if (!x) return;
+  x.stock = STOCKS[(STOCKS.indexOf(x.stock) + 1) % 3]; render(); run('setStock', {id, stock: x.stock});
+}
+function openForm(id) {
+  const x = S.items.find(x => x.id === id) || {name: '', cat: ui.cat || '', purpose: '', stock: 'Много', rx: ui.quick === 'rx' ? 'Да' : 'Нет', kids: ui.quick === 'kids' ? 'Да' : 'Нет', exp: '', notes: ''};
+  ui.editing = id || null; ui.fstock = x.stock;
+  $('fT').textContent = id ? 'Изменить препарат' : 'Новый препарат';
+  for (const k of ['name', 'cat', 'purpose', 'exp', 'notes']) $('f-' + k).value = x[k] || '';
+  $('f-rx').checked = x.rx === 'Да'; $('f-kids').checked = x.kids === 'Да';
+  $('f-by').textContent = id && x.by ? `Последнее изменение: ${short(x.by)}, ${hm(x.at)}` : '';
+  $('f-del').hidden = !id; segs(); $('veil').classList.add('open');
+  if (!id) setTimeout(() => $('f-name').focus(), 60);
+}
+const segs = () => $('f-stock').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === ui.fstock));
+const closeAll = () => { document.querySelectorAll('.veil').forEach(v => v.classList.remove('open')); ui.editing = null; };
+function submit(e) {
+  e.preventDefault();
+  const it = {id: ui.editing || '', stock: ui.fstock, rx: $('f-rx').checked ? 'Да' : 'Нет', kids: $('f-kids').checked ? 'Да' : 'Нет'};
+  for (const k of ['name', 'cat', 'purpose', 'exp', 'notes']) it[k] = $('f-' + k).value.trim();
+  if (!it.name) return $('f-name').focus();
+  const i = S.items.findIndex(x => x.id === it.id);
+  if (i >= 0) S.items[i] = {...S.items[i], ...it}; else S.items.push({...it, id: 'tmp' + Date.now()});
+  closeAll(); render(); run('save', {item: it});
+}
+function del(id) {
+  const x = S.items.find(x => x.id === id); if (!x) return;
+  S.items = S.items.filter(y => y.id !== id); closeAll(); render(); run('remove', {id});
+  ui.undo = x; toast(`«${x.name}» удалено`, true);
+}
+let tt;
+function toast(t, undo) {
+  $('toastT').textContent = t; $('toastB').hidden = !undo; $('toast').classList.add('open');
+  clearTimeout(tt); tt = setTimeout(() => { $('toast').classList.remove('open'); ui.undo = null; }, 7000);
+}
+function undo() {
+  const x = ui.undo; if (!x) return; ui.undo = null; $('toast').classList.remove('open');
+  const it = {...x, id: ''}; delete it.by; delete it.at;
+  S.items.push({...it, id: 'tmp' + Date.now()}); render(); run('save', {item: it, restored: true});
+}
+async function copyList() {
+  const L = S.items.filter(x => x.stock !== 'Много').map(x => '• ' + x.name + (x.stock === 'Мало' ? ' (мало)' : ''));
+  try { await navigator.clipboard.writeText('Купить в аптеке:\n' + L.join('\n')); $('copied').textContent = 'Скопировано, можно вставить в мессенджер.'; }
+  catch (e) { $('copied').textContent = 'Не получилось скопировать.'; }
+}
+
+/* ======== экспорт / импорт ======== */
+const COLS = [['name', 'Название'], ['cat', 'Категория'], ['purpose', 'Назначение'], ['stock', 'Остаток'], ['rx', 'Рецепт'], ['kids', 'Детям'], ['exp', 'Годен до'], ['notes', 'Примечания']];
+function exportCsv() {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [COLS.map(c => q(c[1])).join(';'), ...S.items.map(x => COLS.map(c => q(x[c[0]])).join(';'))];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + rows.join('\r\n')], {type: 'text/csv'}));
+  a.download = `аптечка_${todayStr()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  toast('Файл сохранён: откроется в Excel или Google Таблицах.');
+}
+function parseCsv(t) {
+  t = t.replace(/^﻿/, ''); const sep = (t.split('\n')[0].match(/;/g) || []).length >= (t.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(cur); cur = ''; } else if (c === '\n') { row.push(cur.replace(/\r$/, '')); rows.push(row); row = []; cur = ''; } else cur += c; }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  const h = rows.shift().map(x => norm(x.trim()));
+  const idx = COLS.map(([k, l]) => h.findIndex(x => x.startsWith(norm(l).slice(0, 5))));
+  return rows.map(r => Object.fromEntries(COLS.map(([k], i) => [k, idx[i] >= 0 ? (r[idx[i]] || '').trim() : ''])));
+}
+function clean(x) {
+  const st = norm(x.stock); const yes = v => /^(да|yes|true|1|\+)$/.test(norm(v)) ? 'Да' : 'Нет';
+  return {name: String(x.name || '').trim(), cat: String(x.cat || '').trim(), purpose: String(x.purpose || '').trim(), notes: String(x.notes || '').trim(),
+    stock: st.startsWith('мал') ? 'Мало' : st.startsWith('зак') || st === 'нет' ? 'Закончилось' : 'Много', rx: yes(x.rx), kids: yes(x.kids), exp: /^\d{4}-\d{2}-\d{2}$/.test(x.exp || '') ? x.exp : ''};
+}
+async function readImport(f) {
+  ui.imp = null; $('imerge').disabled = $('ireplace').disabled = true;
+  try {
+    const t = await f.text(); let L = /\.json$/i.test(f.name) ? JSON.parse(t) : parseCsv(t);
+    if (!Array.isArray(L)) L = L.items || [];
+    ui.imp = L.map(clean).filter(x => x.name);
+    $('iinfo').textContent = ui.imp.length ? `Найдено препаратов: ${ui.imp.length}. «Добавить и обновить» сохранит текущие и обновит совпадающие по названию.` : 'В файле не нашлось препаратов.';
+    $('imerge').disabled = $('ireplace').disabled = !ui.imp.length;
+  } catch (e) { $('iinfo').textContent = 'Не удалось прочитать файл: ' + e.message; }
+}
+function doImport(mode) { if (!ui.imp) return; const items = ui.imp; closeAll(); toast(`Импортирую ${items.length} шт.…`); run('import', {items, mode}); }
+
+/* ======== события ======== */
+$('tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (!b) return; ui.view = 'kit'; const k = b.dataset.k;
+  if (k === 'rx') { ui.quick = ui.quick === 'rx' ? '' : 'rx'; ui.stock = ''; } else { ui.stock = ui.stock === k ? '' : k; ui.quick = ''; } keepUi(); render(); });
+$('quick').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; ui.quick = ui.quick === b.dataset.q ? '' : b.dataset.q; ui.stock = ''; keepUi(); render(); });
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; ui.cat = b.dataset.c; keepUi(); render(); });
+$('q').addEventListener('input', e => { ui.q = e.target.value; $('main').innerHTML = kit(); $('qc').hidden = !ui.q; });
+$('qc').addEventListener('click', () => { ui.q = ''; $('q').value = ''; render(); $('q').focus(); });
+$('main').addEventListener('click', e => {
+  const s = e.target.closest('[data-s]'); if (s) return cycle(s.dataset.s);
+  const d = e.target.closest('[data-d]'); if (d) return del(d.dataset.d);
+  const t = e.target.closest('[data-e]'); if (t) return openForm(t.dataset.e);
+  const rm = e.target.closest('[data-rm]'); if (rm) return run('removeMember', {email: rm.dataset.rm});
+  if (e.target.id === 'copy') copyList();
+  if (e.target.id === 'logout') { try { google.accounts.id.disableAutoSelect(); } catch (x) {} token = null; tokenExp = 0; ls.set('apteka-cache', null); S = {user: '', items: [], log: []}; showGate('Вы вышли. Войдите снова, когда понадобится.'); }
+});
+$('main').addEventListener('submit', e => { if (e.target.id !== 'famf') return; e.preventDefault(); run('addMember', {email: $('fam-e').value.trim()}); });
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { ui.view = b.dataset.v; keepUi(); render(); scrollTo(0, 0); }));
+$('add').addEventListener('click', () => openForm(null));
+$('add2').addEventListener('click', () => openForm(null));
+$('f-stock').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.fstock = b.dataset.s; segs(); } });
+$('form').addEventListener('submit', submit);
+$('f-cancel').addEventListener('click', closeAll);
+$('f-del').addEventListener('click', () => del(ui.editing));
+document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v) closeAll(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); } });
+$('toastB').addEventListener('click', undo);
+$('refresh').addEventListener('click', () => run('getAll'));
+$('exp').addEventListener('click', exportCsv);
+$('imp').addEventListener('click', () => { $('ifile').value = ''; $('iinfo').textContent = ''; ui.imp = null; $('imerge').disabled = $('ireplace').disabled = true; $('iveil').classList.add('open'); });
+$('ifile').addEventListener('change', e => e.target.files[0] && readImport(e.target.files[0]));
+$('icancel').addEventListener('click', closeAll);
+$('imerge').addEventListener('click', () => doImport('merge'));
+$('ireplace').addEventListener('click', () => doImport('replace'));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && booted) refresh(); });
+window.addEventListener('online', () => booted && refresh());
+setInterval(() => { if (!document.hidden && booted) refresh(); }, 45000);
+
+let booted = false;
+function boot() { booted = true; if (API_URL && !token && !S.items.length) showGate(); else { $('gate').hidden = true; $('app').hidden = false; } render(); run('getAll'); }
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!API_URL) boot();
+else {
+  if (S.items.length) { $('app').hidden = false; render(); }
+  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+  s.onload = () => { gsiInit(); boot(); };
+  s.onerror = () => { if (S.items.length) { ui.err = 'нет сети, показываю сохранённое'; booted = true; render(); } else showGate('Нет интернета. Подключитесь и обновите страницу.'); };
+  document.head.appendChild(s);
+}
+}
+</script>
+</body>
+</html>
