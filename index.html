@@ -531,14 +531,15 @@ function askDel(id) {
 function del(id) {
   const x = S.items.find(x => x.id === id); if (!x) return;
   S.items = S.items.filter(y => y.id !== id); closeAll(); render(); run('remove', {id});
-  ui.undo = x; toast(`«${x.name}» удалено`, true);
+  flushDocDel(); ui.undo = x; toast(`«${x.name}» удалено`, true);
 }
-let tt;
-function toast(t, undo) {
-  $('toastT').textContent = t; $('toastB').hidden = !undo; $('toast').classList.add('open');
-  clearTimeout(tt); tt = setTimeout(() => { $('toast').classList.remove('open'); ui.undo = null; }, 7000);
+let tt, pendDel = null;
+function toast(t, undo, ms, label) {
+  $('toastT').textContent = t; $('toastB').hidden = !undo; $('toastB').textContent = label || 'Вернуть'; $('toast').classList.add('open');
+  clearTimeout(tt); tt = setTimeout(() => { $('toast').classList.remove('open'); ui.undo = null; }, ms || 7000);
 }
 function undo() {
+  if (pendDel) return undoDocDel();
   const x = ui.undo; if (!x) return; ui.undo = null; $('toast').classList.remove('open');
   const it = {...x, id: ''}; delete it.by; delete it.at;
   S.items.push({...it, id: 'tmp' + Date.now()}); render(); run('save', {item: it, restored: true});
@@ -698,7 +699,7 @@ function docCard(d) {
 let docsLoading = false;
 async function loadDocs() {
   if (!API_URL || docsLoading) return; docsLoading = true;
-  try { const r = await remote('docs', {fresh: true}); S.docs = r.docs; ls.set('apteka-cache', S); }
+  try { const r = await remote('docs', {fresh: true}); S.docs = pendDel ? r.docs.filter(x => x.id !== pendDel.d.id) : r.docs; ls.set('apteka-cache', S); }
   catch (e) { if (!S.docs) S.docs = []; toast('Не удалось загрузить документы: ' + e.message); }
   docsLoading = false; if (ui.view === 'docs' && !document.querySelector('.veil.open')) $('main').innerHTML = docsHtml();
 }
@@ -917,11 +918,21 @@ async function docFile(id, share) {
   if (share) a.download = f.name; else a.target = '_blank';
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
+/* удаление документа с «Отменить» на 5 секунд: на сервер уходит только после паузы */
+function flushDocDel() { const p = pendDel; if (!p) return; pendDel = null; clearTimeout(p.timer); run('docRemove', {id: p.d.id}); }
+function undoDocDel() {
+  const p = pendDel; if (!p) return; pendDel = null; clearTimeout(p.timer); clearTimeout(tt); $('toast').classList.remove('open');
+  if (!(S.docs || []).some(x => x.id === p.d.id)) S.docs = [...(S.docs || []), p.d];
+  render(); toast(`«${p.d.title}» на месте`);
+}
 function docDel(id) {
   const d = (S.docs || []).find(x => x.id === id); ui.delDoc = null; closeAll(); if (!d) return;
-  S.docs = S.docs.filter(x => x.id !== id); render(); run('docRemove', {id});
-  toast(`«${d.title}» удалён`);
+  flushDocDel(); ui.undo = null;
+  S.docs = S.docs.filter(x => x.id !== id); render();
+  pendDel = {d, timer: setTimeout(flushDocDel, 5000)};
+  toast(`«${d.title}» удалён`, true, 5000, 'Отменить');
 }
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushDocDel(); });
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === ui.view) return;
   if (window.starSwitch) return window.starSwitch(b.dataset.v, b.dataset.v === 'docs' ? -1 : 1);
@@ -1011,6 +1022,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-13d', date: '13 декабря', items: ['После удаления документа 5 секунд можно нажать «Отменить» внизу экрана', 'Если документ удалили давно, его можно восстановить из корзины Google Диска — он сам вернётся в приложение']},
   {id: '2026-12-13c', date: '13 декабря', items: ['Плашка вкладок снова ровно по центру', 'Кнопки в карточке документа — ровная плитка 2×2']},
   {id: '2026-12-13b', date: '13 декабря', items: ['Белая плашка вкладок «Аптечка / Анализы» тянется за пальцем при свайпе и мягко перетекает на новую вкладку']},
   {id: '2026-12-13a', date: '13 декабря', items: ['При переходе в «Анализы» стрелка у имени плавно выезжает, а при возврате в «Аптечку» плавно прячется']},
