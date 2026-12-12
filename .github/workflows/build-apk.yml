@@ -7,7 +7,7 @@ name: Build Android APK
 on:
   push:
     branches: [ main, 'claude/**' ]
-    paths: [ 'package.json', 'capacitor.config.json', 'icon.png', 'signing/**', '.github/workflows/build-apk.yml' ]
+    paths: [ 'package.json', 'capacitor.config.json', 'icon.png', 'signing/**', 'android-src/**', '.github/workflows/build-apk.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -91,7 +91,31 @@ jobs:
                   "public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(GoogleAuth.class);\n        super.onCreate(savedInstanceState);\n    }\n}")
               open(p, 'w').write(code)
           assert "GoogleAuth.class" in code
+          # Свой плагин StarScan: сканер документов, Gemini Nano, открыть/поделиться файлом.
+          if "StarScanPlugin.class" not in code:
+              code = code.replace("registerPlugin(GoogleAuth.class);", "registerPlugin(GoogleAuth.class);\n        registerPlugin(StarScanPlugin.class);")
+              open(p, 'w').write(code)
+          assert "StarScanPlugin.class" in code
           PY
+          cp android-src/StarScanPlugin.java "$(dirname "$MAIN_ACT")/"
+          cat "$MAIN_ACT"
+          python3 - <<'PY'
+          import re
+          # Библиотеки ML Kit: сканер документов и Gemini Nano (Prompt API). Prompt API требует Android 8+ (minSdk 26).
+          p = 'android/app/build.gradle'; g = open(p).read()
+          if 'document-scanner' not in g:
+              g = re.sub(r'dependencies\s*\{', "dependencies {\n    implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0'\n    implementation 'com.google.mlkit:genai-prompt:1.0.0'\n    implementation 'com.google.guava:guava:33.3.1-android'", g, count=1)
+              open(p, 'w').write(g)
+          p = 'android/variables.gradle'; v = open(p).read()
+          v, n = re.subn(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 26', v); assert n == 1, n
+          open(p, 'w').write(v)
+          # Папка cache/share должна быть доступна через FileProvider (открыть/поделиться PDF).
+          p = 'android/app/src/main/res/xml/file_paths.xml'; x = open(p).read()
+          if 'cache-path' not in x:
+              x = x.replace('</paths>', '    <cache-path name="cache" path="." />\n</paths>'); open(p, 'w').write(x)
+          print(x)
+          PY
+          cat android/variables.gradle
           python3 - <<'PY'
           import re
           p = 'android/app/src/main/res/values/strings.xml'; x = open(p).read()
@@ -189,6 +213,19 @@ jobs:
           git commit -m "APK 2.0.${{ github.run_number }}"
           git pull --rebase origin main
           git push origin HEAD:main
+
+      # Пробная сборка из ветки: кладём APK в предварительный выпуск «test», чтобы скачать прямо на телефон.
+      - name: Publish test APK
+        if: github.ref != 'refs/heads/main' && env.TEST_KEY != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=2.0.${{ github.run_number }}
+          cp android/app/build/outputs/apk/debug/app-debug.apk StarMed_${VER}_test.apk
+          gh release view test >/dev/null 2>&1 || gh release create test --prerelease --title "StarMed: пробная версия" --notes "Пробные сборки из веток, не для постоянного использования." --target "$GITHUB_SHA"
+          for a in $(gh release view test --json assets -q '.assets[].name'); do gh release delete-asset test "$a" -y; done
+          gh release upload test StarMed_${VER}_test.apk --clobber
+          echo "::notice::https://github.com/${{ github.repository }}/releases/download/test/StarMed_${VER}_test.apk"
 
       - uses: actions/upload-artifact@v4
         with:

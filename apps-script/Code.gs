@@ -4,7 +4,12 @@
  *
  * Где лежат данные:
  *  - основная база — в скрытом хранилище этого скрипта (Script Properties): её не видно на Google Диске;
- *  - резервные копии — JSON-файлы в папке «StarMed» на Диске владельца (раз в сутки при изменениях, хранятся 14 последних).
+ *  - резервные копии — JSON-файлы в папке «StarMed» на Диске владельца (раз в сутки при изменениях, хранятся 14 последних);
+ *  - анализы и медицинские документы — файлы в подпапках StarMed / Евгений, Марина, Даниил.
+ *    Папка StarMed расшарена членам семьи на просмотр. Источник правды для анализов — сами папки:
+ *    чей документ — по папке, дата и название — по имени файла «ГГГГ-ММ-ДД Название.pdf»,
+ *    клиника, врач и заметка — JSON в описании файла (необязательно). Файлы, положенные в эти папки
+ *    вручную или другим способом, тоже появятся в приложении.
  *
  * Пускает только тех, кто вошёл через Google и чей email владелец добавил в семью (владелец пускается всегда).
  */
@@ -17,9 +22,12 @@ var BACKUP_EVERY_MS = 24 * 3600 * 1000;
 var LOG_KEEP = 150;
 var CHUNK = 2500;
 var TZ = 'Asia/Almaty';
+var PEOPLE = ['Евгений', 'Марина', 'Даниил'];  // подпапки для анализов
+var DRAFT_PREFIX = '_скан ';                     // загруженный, но ещё не сохранённый скан (лежит в корне StarMed)
+var DOCS_CACHE_SEC = 600;
 
 function doGet() {
-  return json_({ok: true, app: 'apteka', v: 3});
+  return json_({ok: true, app: 'apteka', v: 4});
 }
 
 function doPost(e) {
@@ -150,6 +158,7 @@ function log_(db, user, act, name, info) {
 
 function route_(user, action, p) {
   if (action === 'getAll') return view_(user, load_());
+  if (/^doc/.test(action)) return docsRoute_(user, action, p);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   var db, isOwner = user === owner_();
@@ -212,7 +221,7 @@ function view_(user, db) {
   return {
     user: user, owner: owner_(), isOwner: isOwner,
     members: isOwner ? db.members : [],
-    items: db.items, log: db.log,
+    items: db.items, log: db.log, docs: docs_(false),
     backupAt: isOwner && last ? Utilities.formatDate(new Date(last), TZ, "yyyy-MM-dd'T'HH:mm:ss") : ''
   };
 }
@@ -220,6 +229,168 @@ function view_(user, db) {
 /** Запустить один раз вручную из редактора: создаёт папку для копий и проверяет доступ. */
 function setup() {
   var f = folder_();
-  Logger.log('Папка для резервных копий: ' + f.getUrl());
+  PEOPLE.forEach(personFolder_);
+  shareFolder_(true);
+  Logger.log('Папка StarMed: ' + f.getUrl());
+  Logger.log('Доступ на просмотр: ' + f.getViewers().map(function (u) { return u.getEmail(); }).join(', '));
+  Logger.log('Документов в папках: ' + docs_(true).length);
+  Logger.log('Распознавание текста: ' + (ocrSelfTest_() ? 'работает' : 'НЕ работает'));
   Logger.log('Лекарств в базе: ' + load_().items.length);
+}
+
+/* ---------- анализы и документы ---------- */
+function personFolder_(name) {
+  if (PEOPLE.indexOf(name) < 0) throw new Error('Неизвестный человек');
+  var root = folder_(), it = root.getFoldersByName(name);
+  return it.hasNext() ? it.next() : root.createFolder(name);
+}
+
+/** Открывает членам семьи папку StarMed на просмотр (один раз на каждый email). */
+function shareFolder_(force) {
+  var p = PropertiesService.getScriptProperties(), done = (p.getProperty('sharedTo') || '').split(',');
+  var todo = load_().members.filter(function (m) { return force || done.indexOf(m) < 0; });
+  if (!todo.length) return;
+  var f = folder_(), have = f.getViewers().concat(f.getEditors()).map(function (u) { return String(u.getEmail()).toLowerCase(); });
+  todo.forEach(function (m) { if (have.indexOf(m) < 0) f.addViewer(m); if (done.indexOf(m) < 0) done.push(m); });
+  p.setProperty('sharedTo', done.filter(String).join(','));
+}
+
+function ext_(name) { var m = /\.[A-Za-z0-9]{1,5}$/.exec(name); return m ? m[0] : ''; }
+
+function docInfo_(file, person) {
+  var name = file.getName(), base = name.replace(/\.[A-Za-z0-9]{1,5}$/, '');
+  var m = /^(\d{4}-\d{2}-\d{2})\s*(.*)$/.exec(base), meta = {};
+  try { meta = JSON.parse(file.getDescription() || '{}') || {}; } catch (e) { meta = {notes: file.getDescription() || ''}; }
+  return {
+    id: file.getId(), person: person, name: name, mime: file.getMimeType(), size: file.getSize(),
+    date: m ? m[1] : Utilities.formatDate(file.getDateCreated(), TZ, 'yyyy-MM-dd'),
+    title: (m ? m[2] : base).trim() || 'Документ',
+    clinic: meta.clinic || '', doctor: meta.doctor || '', notes: meta.notes || '',
+    by: meta.by || '', at: meta.at || ''
+  };
+}
+
+/** Список документов из папок людей. Кешируется на 10 минут; fresh = перечитать папки. */
+function docs_(fresh) {
+  var c = CacheService.getScriptCache();
+  if (!fresh) { var s = c.get('docs'); if (s) return JSON.parse(s); }
+  var out = [];
+  PEOPLE.forEach(function (person) {
+    var fi = personFolder_(person).getFiles();
+    while (fi.hasNext()) {
+      var f = fi.next();
+      if (f.getMimeType() === 'application/vnd.google-apps.folder' || f.getMimeType() === 'application/vnd.google-apps.shortcut') continue;
+      out.push(docInfo_(f, person));
+    }
+  });
+  out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  try { c.put('docs', JSON.stringify(out), DOCS_CACHE_SEC); } catch (e) {}
+  return out;
+}
+
+/** Находит файл и проверяет, что он лежит в StarMed (в корне, если черновик) или в папке человека. */
+function docFile_(id, draftOk) {
+  var f = DriveApp.getFileById(String(id || '')), root = folder_().getId(), ps = f.getParents();
+  while (ps.hasNext()) {
+    var par = ps.next();
+    if (draftOk && par.getId() === root && f.getName().indexOf(DRAFT_PREFIX) === 0) return {file: f, person: ''};
+    var pp = par.getParents();
+    if (PEOPLE.indexOf(par.getName()) >= 0 && pp.hasNext() && pp.next().getId() === root) return {file: f, person: par.getName()};
+  }
+  throw new Error('Файл не найден в папке StarMed');
+}
+
+/** Распознаёт текст на картинке или PDF средствами Google Диска (бесплатно, понимает русский). */
+function ocr_(bytes, mime) {
+  var auth = {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()};
+  var b = 'starmed' + Date.now();
+  var head = Utilities.newBlob('--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+    JSON.stringify({name: 'starmed-ocr', mimeType: 'application/vnd.google-apps.document'}) +
+    '\r\n--' + b + '\r\nContent-Type: ' + mime + '\r\n\r\n').getBytes();
+  var tail = Utilities.newBlob('\r\n--' + b + '--').getBytes();
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=ru&fields=id', {
+    method: 'post', contentType: 'multipart/related; boundary=' + b, payload: head.concat(bytes, tail), headers: auth, muteHttpExceptions: true});
+  if (r.getResponseCode() !== 200) throw new Error('OCR ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+  var id = JSON.parse(r.getContentText()).id;
+  try {
+    var t = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=text/plain', {headers: auth, muteHttpExceptions: true});
+    return t.getResponseCode() === 200 ? t.getContentText('UTF-8') : '';
+  } finally {
+    UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id, {method: 'delete', headers: auth, muteHttpExceptions: true});
+  }
+}
+
+function ocrSelfTest_() {
+  try { ocr_(Utilities.newBlob('Анализ').getBytes(), 'text/plain'); return true; } catch (e) { Logger.log(e); return false; }
+}
+
+function cleanDoc_(d) {
+  var t = function (s, n) { return String(s || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, n || 200); };
+  return {
+    person: PEOPLE.indexOf(d.person) >= 0 ? d.person : PEOPLE[0],
+    title: t(d.title, 120).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Документ',
+    date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
+    clinic: t(d.clinic), doctor: t(d.doctor), notes: t(d.notes, 1000)
+  };
+}
+
+function uniqueName_(folder, name, selfId) {
+  var base = name.replace(/\.[A-Za-z0-9]{1,5}$/, ''), ext = ext_(name), n = 1, cand = name;
+  while (true) {
+    var it = folder.getFilesByName(cand), clash = false;
+    while (it.hasNext()) { var f = it.next(); if (f.getId() !== selfId && !f.isTrashed()) clash = true; }
+    if (!clash) return cand;
+    n++; cand = base + ' (' + n + ')' + ext;
+  }
+}
+
+function docsRoute_(user, action, p) {
+  if (action === 'docs') return {docs: docs_(!!p.fresh)};
+  if (action === 'docFile') {
+    var ff = docFile_(p.id, false).file;
+    return {name: ff.getName(), mime: ff.getMimeType(), data: Utilities.base64Encode(ff.getBlob().getBytes())};
+  }
+  if (action === 'docUpload') {
+    var mime = /^(application\/pdf|image\/(jpeg|png|webp|heic))$/.test(p.mime || '') ? p.mime : 'application/pdf';
+    var ext = {'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic'}[mime];
+    var stamp = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH-mm-ss');
+    var file = folder_().createFile(Utilities.newBlob(Utilities.base64Decode(p.data), mime, DRAFT_PREFIX + stamp + ext));
+    var text = '', err = '';
+    (p.ocr || []).slice(0, 4).forEach(function (o) {
+      try { text += ocr_(Utilities.base64Decode(o.data), o.mime || 'image/jpeg') + '\n'; } catch (e) { err = String(e.message || e); }
+    });
+    shareFolder_(false);
+    return {fileId: file.getId(), text: text.slice(0, 20000), ocrError: err};
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var db = load_();
+    if (action === 'docDiscard') {
+      var dd = docFile_(p.id, true);
+      if (dd.person) throw new Error('Это уже сохранённый документ');
+      dd.file.setTrashed(true);
+      return {ok: true};
+    } else if (action === 'docSave') {
+      var d = cleanDoc_(p.doc || {}), found = docFile_(p.doc && p.doc.id, true), f = found.file;
+      var dest = personFolder_(d.person);
+      if (found.person !== d.person) f.moveTo(dest);
+      f.setName(uniqueName_(dest, d.date + ' ' + d.title + (ext_(f.getName()) || '.pdf'), f.getId()));
+      var meta = {clinic: d.clinic, doctor: d.doctor, notes: d.notes, by: user, at: stamp_()};
+      Object.keys(meta).forEach(function (k) { if (!meta[k]) delete meta[k]; });
+      f.setDescription(JSON.stringify(meta));
+      log_(db, user, found.person ? 'Документ изменён' : 'Документ добавлен', d.date + ' ' + d.title, d.person);
+    } else if (action === 'docRemove') {
+      var rm = docFile_(p.id, false);
+      rm.file.setTrashed(true);  // лежит в корзине Диска ещё 30 дней
+      log_(db, user, 'Документ удалён', rm.file.getName(), rm.person);
+    } else {
+      throw new Error('Неизвестное действие');
+    }
+    store_(db);
+    CacheService.getScriptCache().remove('docs');
+    return view_(user, db);
+  } finally {
+    lock.releaseLock();
+  }
 }
