@@ -116,7 +116,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .lo{border:0;background:none;color:var(--mute);text-decoration:underline;padding:6px;font-size:13px}
 .tabs{position:relative;display:flex;gap:4px;margin-top:14px;background:rgba(0,0,0,.16);border-radius:14px;padding:4px}
 .tabs button{flex:1;border:0;background:none;color:#fff;height:40px;border-radius:10px;font-weight:600;font-size:15px}
-.tabs button{position:relative;z-index:1;transition:color .2s}.tabs .pl{position:absolute;top:0;height:40px;display:flex;gap:4px;padding:0 4px;box-sizing:border-box}.tabs .pl b{flex:1;display:flex;align-items:center;justify-content:center;color:var(--red2);font-weight:600;font-size:15px}.tabs .pill{position:absolute;top:4px;bottom:4px;left:4px;right:50%;background:#fff;border-radius:10px;z-index:2;pointer-events:none;overflow:hidden;font-style:normal}
+.tabs button{position:relative;z-index:1;transition:color .2s}.tabs .pl{position:absolute;top:0;height:40px;display:flex;gap:4px;padding:0 4px;box-sizing:border-box}.tabs .pl b{flex:1;display:flex;align-items:center;justify-content:center;color:var(--red2);font-weight:600;font-size:15px}.tabs .tpill{position:absolute;top:4px;bottom:4px;left:4px;right:50%;background:#fff;border-radius:10px;z-index:2;pointer-events:none;overflow:hidden;font-style:normal}
 .top.dv{flex-wrap:nowrap}.top.dv .ttl{min-width:0}.top.dv .sub span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hb.who{width:auto!important;background:none;padding:0 4px 0 8px!important;gap:0;justify-content:flex-start!important;font:700 15px/1 Unbounded,sans-serif;white-space:nowrap;flex:none;letter-spacing:-.02em;transition:background .15s}
 .hb.who svg{width:16px;height:16px;flex:none;margin-left:4px;stroke-width:3;opacity:.85;transition:width .26s ease,margin-left .26s ease,opacity .2s ease .06s,transform .2s}.hb.who:active,.hb.who.open{background:rgba(255,255,255,.16)}.hb.who.open svg{transform:rotate(180deg)}
@@ -146,7 +146,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .dst{font-size:14px;color:var(--mute);margin:-6px 0 12px}
 .ocr summary{font-size:13px;color:var(--mute);cursor:pointer;margin:4px 0 8px}.ocr textarea{width:100%;font:13px/1.4 "Golos Text",sans-serif;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px;margin:0 0 12px;resize:vertical}
 .dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 16px}.dl dt{color:var(--mute)}.dl dd{margin:0;overflow-wrap:anywhere}
-.acts .btn{flex:1 1 auto}
+.acts .btn{flex:1 1 auto}.acts.xacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.xacts .btn{width:100%;min-width:0;margin:0}
 @media(max-width:700px){.scanbig{display:none}}
 @media(max-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile.rxt{display:none}.hb .lb{display:none}.hb{width:44px;padding:0;justify-content:center}.hb.add{display:none}}
 @media(min-width:701px){.fab{display:none}}
@@ -171,7 +171,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
       <button class="hb add" id="add2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lb">Добавить</span></button>
     </div>
   </div>
-  <div class="tabs" id="tabs"><i class="pill" id="pill"><span class="pl" id="pl"><b>Аптечка</b><b>Анализы</b></span></i><button data-v="kit">Аптечка</button><button data-v="docs">Анализы</button></div>
+  <div class="tabs" id="tabs"><i class="tpill" id="pill"><span class="pl" id="pl"><b>Аптечка</b><b>Анализы</b></span></i><button data-v="kit">Аптечка</button><button data-v="docs">Анализы</button></div>
   <div class="tiles" id="tiles"></div>
 </div></header>
 <div class="bar" id="bar"><div class="wrap">
@@ -226,8 +226,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 <div class="veil" id="xveil"><div class="sheet">
   <h2 id="xT"></h2>
   <dl class="dl" id="x-dl"></dl>
-  <div class="acts"><button type="button" class="btn pri" id="x-open">Открыть</button><button type="button" class="btn" id="x-share">Поделиться</button></div>
-  <div class="acts"><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
+  <div class="acts xacts"><button type="button" class="btn pri" id="x-open">Открыть</button><button type="button" class="btn" id="x-share">Поделиться</button><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
 </div></div>
 
 <div class="veil" id="nveil"><div class="sheet">
@@ -1012,6 +1011,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-13c', date: '13 декабря', items: ['Плашка вкладок снова ровно по центру', 'Кнопки в карточке документа — ровная плитка 2×2']},
   {id: '2026-12-13b', date: '13 декабря', items: ['Белая плашка вкладок «Аптечка / Анализы» тянется за пальцем при свайпе и мягко перетекает на новую вкладку']},
   {id: '2026-12-13a', date: '13 декабря', items: ['При переходе в «Анализы» стрелка у имени плавно выезжает, а при возврате в «Аптечку» плавно прячется']},
   {id: '2026-12-12g', date: '12 декабря', items: ['Новая шапка: StarMed по центру значка, рядом точка синхронизации (нажмите, чтобы узнать статус), справа ваше имя', 'Изменения документа сохраняются только после подтверждения', 'В «Аптечке» убраны плитки с цифрами, шапка одинаковая в обоих разделах', 'В поиске аптечки написано, сколько всего лекарств']},
