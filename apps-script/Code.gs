@@ -4,12 +4,13 @@
  *
  * Где лежат данные:
  *  - основная база — в скрытом хранилище этого скрипта (Script Properties): её не видно на Google Диске;
- *  - резервные копии — JSON-файлы в папке «Умная аптечка» на Диске владельца (раз в сутки при изменениях, хранятся 14 последних).
+ *  - резервные копии — JSON-файлы в папке «StarMed» на Диске владельца (раз в сутки при изменениях, хранятся 14 последних).
  *
  * Пускает только тех, кто вошёл через Google и чей email владелец добавил в семью (владелец пускается всегда).
  */
 var CLIENT_ID = '40855097002-9cjvld1k8m0pr392tv7t2of63f6n4ehi.apps.googleusercontent.com';
-var BACKUP_FOLDER = 'Умная аптечка';
+var BACKUP_FOLDER = 'StarMed';
+var OLD_FOLDERS = ['Умная аптечка'];  // прежние имена папки: найденная папка сама переименуется в StarMed
 var BACKUP_PREFIX = 'apteka_backup_';
 var BACKUP_KEEP = 14;
 var BACKUP_EVERY_MS = 24 * 3600 * 1000;
@@ -88,8 +89,22 @@ function store_(db) {
 
 /* ---------- резервные копии на Диске ---------- */
 function folder_() {
-  var it = DriveApp.getFoldersByName(BACKUP_FOLDER);
-  return it.hasNext() ? it.next() : DriveApp.createFolder(BACKUP_FOLDER);
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('folderId'), f = null;
+  if (id) {
+    try { f = DriveApp.getFolderById(id); if (f.isTrashed()) f = null; } catch (e) { f = null; }
+  }
+  if (!f) {
+    var it = DriveApp.getFoldersByName(BACKUP_FOLDER);
+    if (it.hasNext()) f = it.next();
+  }
+  for (var i = 0; !f && i < OLD_FOLDERS.length; i++) {
+    var old = DriveApp.getFoldersByName(OLD_FOLDERS[i]);
+    if (old.hasNext()) f = old.next();
+  }
+  if (!f) f = DriveApp.createFolder(BACKUP_FOLDER);
+  if (f.getName() !== BACKUP_FOLDER) f.setName(BACKUP_FOLDER);
+  p.setProperty('folderId', f.getId());
+  return f;
 }
 
 function maybeBackup_(db, force) {
