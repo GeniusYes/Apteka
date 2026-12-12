@@ -200,6 +200,12 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <div class="acts"><button type="button" class="btn del" id="f-del">Удалить</button><button type="button" class="btn" id="f-cancel">Отмена</button><button class="btn pri" type="submit">Сохранить</button></div>
 </form></div>
 
+<div class="veil" id="cveil"><div class="sheet">
+  <h2>Добавить документ</h2>
+  <div class="acts xacts" style="grid-template-columns:1fr"><button type="button" class="btn pri" id="c-cam">📷 Сканировать камерой</button><button type="button" class="btn" id="c-file">📁 Выбрать файл: телефон или Диск</button></div>
+  <p class="ps" style="margin-top:10px">Можно выбрать PDF или фото. Приложение так же распознает текст, предложит название, дату и чей документ, и положит копию в StarMed.</p>
+</div></div>
+
 <div class="veil" id="dveil"><div class="sheet">
   <h2 id="dH">Удалить препарат?</h2>
   <p class="ps" id="dname"></p>
@@ -720,6 +726,11 @@ async function shrink(blob) {
 async function startScan() {
   if (!API_URL) return toast('Анализы работают только с общей базой.');
   if (!SCAN) return $('pick').click();
+  $('cveil').classList.add('open'); syncBack();
+}
+$('c-file').addEventListener('click', () => { closeAll(); $('pick').click(); });
+$('c-cam').addEventListener('click', () => { closeAll(); scanCam(); });
+async function scanCam() {
   let r;
   try { r = await SCAN.scan({pageLimit: 20}); } catch (e) { return toast(e.message || 'Сканер не запустился'); }
   if (!r || r.cancelled || !(r.pdf || (r.pages && r.pages.length))) return;
@@ -1022,6 +1033,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-13e', date: '13 декабря', items: ['«Сканировать» теперь спрашивает: снять камерой или выбрать готовый файл', 'Готовый скан можно выбрать откуда угодно: из папок телефона, загрузок или Google Диска — PDF или фото; приложение распознает его и сохранит так же, как новый']},
   {id: '2026-12-13d', date: '13 декабря', items: ['После удаления документа 5 секунд можно нажать «Отменить» внизу экрана', 'Если документ удалили давно, его можно восстановить из корзины Google Диска — он сам вернётся в приложение']},
   {id: '2026-12-13c', date: '13 декабря', items: ['Плашка вкладок снова ровно по центру', 'Кнопки в карточке документа — ровная плитка 2×2']},
   {id: '2026-12-13b', date: '13 декабря', items: ['Белая плашка вкладок «Аптечка / Анализы» тянется за пальцем при свайпе и мягко перетекает на новую вкладку']},
