@@ -31,7 +31,7 @@ button{cursor:pointer}
 h1{font:700 clamp(22px,4vw,30px)/1.05 Unbounded,sans-serif;letter-spacing:-.02em;margin:0}
 .sub{font-size:13px;opacity:.9;margin-top:4px;display:flex;align-items:center;gap:6px}
 .ttl h1{display:flex;align-items:center;gap:8px}.ttl h1 .dot{width:10px;height:10px;cursor:pointer}
-.hb.who.static{pointer-events:none}.hb.who svg{transition:width .15s,opacity .15s,transform .2s}.hb.who.static svg{width:0;opacity:0}
+.hb.who.static{pointer-events:none}.hb.who.static svg{width:0!important;margin-left:0!important;opacity:0!important}
 .dot{width:8px;height:8px;border-radius:50%;background:#7dffb0;flex:none}.dot.busy{background:#ffd36b}.dot.err{background:#fff;box-shadow:0 0 0 2px #ffd36b}
 .hb{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
 .hb svg{width:20px;height:20px;flex:none}
@@ -118,8 +118,8 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .tabs button{flex:1;border:0;background:none;color:#fff;height:40px;border-radius:10px;font-weight:600;font-size:15px}
 .tabs button.on{background:#fff;color:var(--red2)}
 .top.dv{flex-wrap:nowrap}.top.dv .ttl{min-width:0}.top.dv .sub span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hb.who{width:auto!important;background:none;padding:0 4px 0 8px!important;gap:4px;justify-content:flex-start!important;font:700 15px/1 Unbounded,sans-serif;white-space:nowrap;flex:none;letter-spacing:-.02em;transition:background .15s}
-.hb.who svg{width:16px;height:16px;stroke-width:3;opacity:.85;transition:transform .2s}.hb.who:active,.hb.who.open{background:rgba(255,255,255,.16)}.hb.who.open svg{transform:rotate(180deg)}
+.hb.who{width:auto!important;background:none;padding:0 4px 0 8px!important;gap:0;justify-content:flex-start!important;font:700 15px/1 Unbounded,sans-serif;white-space:nowrap;flex:none;letter-spacing:-.02em;transition:background .15s}
+.hb.who svg{width:16px;height:16px;flex:none;margin-left:4px;stroke-width:3;opacity:.85;transition:width .26s ease,margin-left .26s ease,opacity .2s ease .06s,transform .2s}.hb.who:active,.hb.who.open{background:rgba(255,255,255,.16)}.hb.who.open svg{transform:rotate(180deg)}
 .ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));z-index:30;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.2);display:grid;place-items:center;opacity:0;transform:translateY(-60px);pointer-events:none}
 .ptr svg{width:22px;height:22px;color:var(--red)}.ptr.go svg{animation:sp .8s linear infinite}
 .pop{position:absolute;z-index:40;min-width:180px;max-height:60vh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:6px}
@@ -992,6 +992,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-13a', date: '13 декабря', items: ['При переходе в «Анализы» стрелка у имени плавно выезжает, а при возврате в «Аптечку» плавно прячется']},
   {id: '2026-12-12g', date: '12 декабря', items: ['Новая шапка: StarMed по центру значка, рядом точка синхронизации (нажмите, чтобы узнать статус), справа ваше имя', 'Изменения документа сохраняются только после подтверждения', 'В «Аптечке» убраны плитки с цифрами, шапка одинаковая в обоих разделах', 'В поиске аптечки написано, сколько всего лекарств']},
   {id: '2026-12-12f', date: '12 декабря', items: ['Переключение разделов стало быстрым и чётким, кнопка «Добавить / Сканировать» больше не дёргается', 'Список анализов компактный: каждый документ в одну строку — значок, название, дата и где сделано; врач и подробности по нажатию', 'Короткие названия: ОАК, ОАМ']},
   {id: '2026-12-12e', date: '12 декабря', items: ['Свайп между «Аптечкой» и «Анализами» теперь с анимацией: страница едет за пальцем', 'Имя в «Анализах» стоит в одной строке с логотипом']},
