@@ -132,7 +132,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .dtag{white-space:nowrap;display:inline-block;font-size:12px;color:var(--mute);background:var(--soft);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px;font-weight:500}
 .dlist{background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .doc1{display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;overflow:hidden}
-.doc1:last-child{border-bottom:0}.doc1:active{background:var(--soft)}
+.doc1:last-child{border-bottom:0}.doc1.up{opacity:.5;cursor:default}.doc1.up.err{opacity:1;cursor:pointer}.doc1.up .spin{width:18px;height:18px}.doc1:active{background:var(--soft)}
 .doc1 b{font-weight:600;font-size:16px;flex:none;max-width:62%;overflow:hidden;text-overflow:ellipsis}
 .dsub{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .dic1{font-size:17px;width:22px;text-align:center;flex:none}
@@ -577,10 +577,11 @@ $('form').addEventListener('submit', submit);
 $('f-cancel').addEventListener('click', closeAll);
 $('f-del').addEventListener('click', () => askDel(ui.editing));
 $('dok').addEventListener('click', () => {
+  ui.cancelFn = null;
   if (ui.confirmFn) { const f = ui.confirmFn; ui.confirmFn = null; $('dveil').classList.remove('open'); syncBack(); return f(); }
   ui.delDoc ? docDel(ui.delDoc) : del(ui.delId);
 });
-$('dcancel').addEventListener('click', () => { ui.confirmFn = null; $('dveil').classList.remove('open'); syncBack(); });
+$('dcancel').addEventListener('click', () => { const c = ui.cancelFn; ui.confirmFn = null; ui.cancelFn = null; $('dveil').classList.remove('open'); syncBack(); if (c) c(); });
 document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v) closeAll(); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); } });
 $('toastB').addEventListener('click', undo);
@@ -681,10 +682,11 @@ function docsHtml() {
   const btn = `<button class="btn pri scanbig" id="scan">${I.scan}${SCAN ? 'Сканировать анализ' : 'Добавить файл'}</button>`;
   if (!all) return btn + '<div class="empty"><span class="spin"></span>Загружаю документы…</div>';
   const p = curPerson(), mine = all.filter(d => d.person === p);
+  const ups = upQ.length ? upQ.map(upCard).join('') : '';
   const L = mine.filter(d => (!ui.dspec || specOf(d) === ui.dspec) && (!ui.dyear || yearOf(d) === ui.dyear) &&
     words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, specOf(d), fmtD(d.date)].join(' ')).includes(w)))
     .sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
-  if (L.length) return btn + `<div class="dlist">${L.map(docCard).join('')}</div>`;
+  if (L.length || ups) return btn + `<div class="dlist">${ups}${L.map(docCard).join('')}</div>`;
   if (!mine.length) return btn + `<div class="empty">У ${p === 'Евгений' ? 'Евгения' : p === 'Марина' ? 'Марины' : 'Даниила'} пока нет документов.<br>Нажмите «Сканировать».</div>`;
   const more = ui.dyear ? ` <button class="lo" id="allyears">Показать все годы</button>` : '';
   return btn + `<div class="empty">${ui.dyear && !words.length && !ui.dspec ? `За ${ui.dyear} год документов нет.` : 'Ничего не нашлось.'}${more}</div>`;
@@ -697,6 +699,36 @@ const shortClinic = c => String(c || '').replace(CLINIC_JUNK, ' ').replace(/[«�
 function docCard(d) {
   const sub = [fmtD(d.date), shortClinic(d.clinic)].filter(Boolean).join(' · ');
   return `<article class="doc1" data-o="${esc(d.id)}"><span class="dic1">${dIcon(d.title)}</span><b>${esc(shortTitle(d.title))}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}</article>`;
+}
+/* очередь сохранения: окно закрывается сразу, документ сохраняется в фоне, можно сканировать следующий */
+const upQ = []; let upBusy = false;
+function upCard(j) {
+  const d = j.doc, sub = j.err ? 'Не сохранилось, нажмите' : [fmtD(d.date), d.person !== curPerson() ? d.person : ''].filter(Boolean).join(' · ');
+  return `<article class="doc1 up${j.err ? ' err' : ''}" data-u="${j.n}"><span class="dic1">${j.err ? '⚠️' : '<span class="spin"></span>'}</span><b>${esc(shortTitle(d.title))}</b><span class="dsub">${esc(sub)}</span></article>`;
+}
+const upDraw = () => { if (ui.view === 'docs') $('main').innerHTML = docsHtml(); };
+async function upPump() {
+  if (upBusy) return; const j = upQ.find(x => !x.err); if (!j) return;
+  upBusy = true; ui.pending++; setSync();
+  try {
+    const f = await buildPdf(j.d, j.doc, j.text, j.clean);
+    S = await remote('docSave', {doc: j.doc, data: f.data, mime: f.mime}); ls.set('apteka-cache', S); ui.err = '';
+    upQ.splice(upQ.indexOf(j), 1);
+    toast(`«${j.doc.title}» сохранён: ${j.doc.person}, ${j.doc.date.slice(0, 4)} год`);
+  } catch (e) {
+    j.err = navigator.onLine ? e.message : 'нет интернета';
+    toast(`«${j.doc.title}» не сохранился: ${j.err}`);
+  }
+  ui.pending--; upBusy = false; setSync(); upDraw(); upPump();
+}
+function upTap(n) {
+  const j = upQ.find(x => x.n === n); if (!j) return;
+  if (!j.err) return;
+  ui.delDoc = null; ui.confirmFn = () => { j.err = false; upDraw(); upPump(); };
+  ui.cancelFn = () => { upQ.splice(upQ.indexOf(j), 1); upDraw(); };
+  $('dH').textContent = 'Не сохранилось'; $('dok').textContent = 'Повторить'; $('dcancel').textContent = 'Убрать';
+  $('dname').textContent = `«${j.doc.title}» (${j.doc.person}, ${fmtD(j.doc.date)}): ${j.err}. «Убрать» удалит этот скан, его нужно будет сканировать заново.`;
+  $('dveil').classList.add('open'); syncBack();
 }
 let docsLoading = false;
 async function loadDocs() {
@@ -870,9 +902,8 @@ async function docSubmit(e) {
 /* Новый документ: собираем PDF (распечатка текста + скан) и загружаем одним файлом. */
 let pdfLib = null;
 const loadPdfLib = () => pdfLib ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = () => { pdfLib = null; rej(new Error('не загрузилась библиотека PDF')); }; document.head.appendChild(s); });
-async function buildPdf(d, doc) {
+async function buildPdf(d, doc, text, clean) {
   let main = d.src, mime = d.srcMime;
-  const text = $('d-text').value.trim(), clean = $('d-clean').checked && text.replace(/\s/g, '').length > 20;
   const imgOk = /^image\/(jpeg|png)$/.test(mime);
   if (!clean && !imgOk) return {data: await b64(main), mime};
   const P = await loadPdfLib(), out = await P.PDFDocument.create();
@@ -891,21 +922,12 @@ async function buildPdf(d, doc) {
   } else return {data: await b64(main), mime};
   return {data: await b64(new Blob([await out.save()], {type: 'application/pdf'})), mime: 'application/pdf'};
 }
-async function saveNew(d, doc) {
-  d.saving = true; $('d-save').disabled = true;
-  setDst(d, '<span class="spin"></span>' + ($('d-clean').checked && !$('d-ocr').hidden ? 'Делаю распечатку и сохраняю…' : 'Сохраняю…'));
-  try {
-    const f = await buildPdf(d, doc);
-    ui.pending++; setSync();
-    try { S = await remote('docSave', {doc, data: f.data, mime: f.mime}); ls.set('apteka-cache', S); ui.err = ''; }
-    finally { ui.pending--; }
-    if (draft === d) { draft = null; $('sveil').classList.remove('open'); syncBack(); }
-    ui.dperson = doc.person; if (ui.dyear && doc.date.slice(0, 4) !== ui.dyear) ui.dyear = doc.date.slice(0, 4);
-    toast(`«${doc.title}» сохранён в папку ${doc.person}`); render();
-  } catch (e) {
-    setDst(d, 'Не сохранилось: ' + esc(navigator.onLine ? e.message : 'нет интернета') + '. Нажмите «Сохранить» ещё раз.');
-  }
-  d.saving = false; $('d-save').disabled = false;
+let upN = 0;
+function saveNew(d, doc) {
+  const text = $('d-text').value.trim(), clean = $('d-clean').checked && !$('d-ocr').hidden && text.replace(/\s/g, '').length > 20;
+  draft = null; $('sveil').classList.remove('open'); syncBack();
+  upQ.unshift({n: String(++upN), d, doc, text, clean, err: false});
+  upDraw(); upPump();
 }
 
 function openDoc(id) {
@@ -952,6 +974,7 @@ $('tabs').addEventListener('click', e => {
 $('main').addEventListener('click', e => {
   if (e.target.closest('#scan')) return startScan();
   if (e.target.closest('#allyears')) { ui.dyear = ''; return render(); }
+  const u = e.target.closest('[data-u]'); if (u) return upTap(u.dataset.u);
   const o = e.target.closest('[data-o]'); if (o) openDoc(o.dataset.o);
 });
 $('d-person').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && draft) { draft.person = b.dataset.p; draft.touched.person = true; dSegs(); } });
@@ -1032,6 +1055,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-13f', date: '13 декабря', items: ['После «Сохранить» окно сразу закрывается: документ сохраняется в фоне (серая строка с кружком), а вы уже можете сканировать следующий', 'Если сохранение не удалось, на строке появится ⚠️ — нажмите, чтобы повторить']},
   {id: '2026-12-13e', date: '13 декабря', items: ['В «Анализах» кнопка «Добавить» раскрывается в две: «Сканировать» и «Выбрать файл»', 'Готовый скан можно выбрать откуда угодно: из папок телефона, загрузок или Google Диска — PDF или фото; приложение распознает его и сохранит так же, как новый']},
   {id: '2026-12-13d', date: '13 декабря', items: ['После удаления документа 5 секунд можно нажать «Отменить» внизу экрана', 'Если документ удалили давно, его можно восстановить из корзины Google Диска — он сам вернётся в приложение']},
   {id: '2026-12-13c', date: '13 декабря', items: ['Плашка вкладок снова ровно по центру', 'Кнопки в карточке документа — ровная плитка 2×2']},
