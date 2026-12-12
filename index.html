@@ -109,6 +109,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .gate p{opacity:.95;margin:0 0 20px}
 .gate .w{background:#fff;color:var(--ink);border-radius:18px;padding:18px;display:grid;justify-items:center;gap:10px}
 .gate small{color:var(--mute);font-size:13px}
+.news h3{font:600 15px/1.2 "Golos Text",sans-serif;margin:14px 0 6px;color:var(--mute)}.news ul{margin:0;padding-left:20px}.news li{margin:4px 0}
 .mode{font-size:13px;color:var(--mute);text-align:center;padding:14px 16px 0}
 .lo{border:0;background:none;color:var(--mute);text-decoration:underline;padding:6px;font-size:13px}
 @media(max-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile.rxt{display:none}.hb .lb{display:none}.hb{width:44px;padding:0;justify-content:center}.hb.add{display:none}}
@@ -164,6 +165,12 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <h2>Удалить препарат?</h2>
   <p class="ps" id="dname"></p>
   <div class="acts"><button type="button" class="btn" id="dcancel">Не удалять</button><button type="button" class="btn pri" id="dok">Удалить</button></div>
+</div></div>
+
+<div class="veil" id="nveil"><div class="sheet">
+  <h2>🎉 Приложение обновлено</h2>
+  <div id="nlist"></div>
+  <div class="acts"><button type="button" class="btn pri" id="nok">Отлично</button></div>
 </div></div>
 
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">Вернуть</button></div>
@@ -351,6 +358,7 @@ function render() {
   $('mode').innerHTML = API_URL ? (S.user ? '<button class="lo" id="logout">Выйти из аккаунта</button>' + (NATIVE ? `<br>версия ${esc(WEB_VERSION)}` : '') : '') : 'Локальный режим: данные хранятся только на этом устройстве.';
   $('qc').hidden = !ui.q;
   syncBack();
+  if (!newsDone && !$('app').hidden) { newsDone = true; setTimeout(showNews, 500); }
 }
 
 /* ======== синхронизация ======== */
@@ -478,6 +486,25 @@ $('toastB').addEventListener('click', undo);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && booted) refresh(); });
 window.addEventListener('online', () => booted && refresh());
 setInterval(() => { if (!document.hidden && booted) refresh(); }, 45000);
+
+/* ======== что нового ========
+   После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
+const NEWS = [
+  {id: '2026-12-12', date: '12 декабря', items: ['Приложение теперь называется StarMed', 'После каждого обновления показывается, что нового']},
+  {id: '2026-12-10b', date: '10 декабря', items: ['Удаление лекарства только через подтверждение', 'Жест «назад» закрывает окно, поиск и фильтр, а не всё приложение', 'Внизу списка видна версия приложения']},
+  {id: '2026-12-10a', date: '10 декабря', items: ['Настоящее приложение для Android, без адресной строки', 'Убраны «Купить», «Ещё», экспорт и лишние кнопки', 'Вместо почты видно, кто менял: Евгений или Марина']}
+];
+let newsDone = false;
+function showNews() {
+  const seen = ls.get('apteka-news'); ls.set('apteka-news', NEWS[0].id);
+  if (seen === NEWS[0].id) return;
+  const i = NEWS.findIndex(n => n.id === seen);
+  const L = i < 0 ? NEWS.slice(0, 1) : NEWS.slice(0, i);
+  $('nlist').innerHTML = '<div class="news">' + L.map(n => `<h3>${esc(n.date)}</h3><ul>${n.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`).join('') + '</div>';
+  if (document.querySelector('.veil.open')) return;
+  $('nveil').classList.add('open'); syncBack();
+}
+$('nok').addEventListener('click', () => { $('nveil').classList.remove('open'); syncBack(); });
 
 let booted = false;
 function boot() { booted = true; if (API_URL && !token && !S.items.length) showGate(); else { $('gate').hidden = true; $('app').hidden = false; } render(); run('getAll'); }
