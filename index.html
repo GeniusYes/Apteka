@@ -341,7 +341,7 @@ const api = (a, p) => API_URL ? remote(a, p || {}) : local(a, p || {});
 let S = ls.get('apteka-cache') || {user: '', items: [], log: []};
 const ui = {view: 'kit', q: '', cat: '', stock: '', quick: '', editing: null, fstock: 'Много', pending: 0, synced: '', err: '', undo: null};
 Object.assign(ui, ls.get('apteka-ui') || {});
-ui.view = 'kit'; ui.pending = 0; ui.editing = null; ui.undo = null; ui.err = ''; ui.q = '';
+ui.view = 'kit'; ui.stock = ''; ui.pending = 0; ui.editing = null; ui.undo = null; ui.err = ''; ui.q = '';
 const keepUi = () => ls.set('apteka-ui', {view: ui.view, cat: ui.cat, stock: ui.stock, quick: ui.quick});
 
 const expInfo = e => {
@@ -422,9 +422,9 @@ function kit() {
 function render() {
   const dv = ui.view === 'docs';
   tiles(); if (dv) docChips(); else chips(); setSync();
-  $('tiles').hidden = dv;
+  $('tiles').hidden = true;
   $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === ui.view));
-  $('q').placeholder = dv ? 'Поиск по документам' : qPh;
+  $('q').placeholder = dv ? 'Поиск по документам' : kitPh();
   $('addT').textContent = dv ? 'Сканировать' : 'Добавить'; $('add2').hidden = dv;
   document.querySelector('.top').classList.add('dv');
   $('who').hidden = !API_URL || !S.user; $('who').classList.toggle('static', !dv);
@@ -571,7 +571,8 @@ setInterval(() => { if (!document.hidden && booted) refresh(); }, 45000);
    Сканер, Gemini Nano и «Открыть / Поделиться» дают нативный плагин StarScan (есть в APK с 2.0.14).
    Текст распознаёт сервер (бесплатное распознавание Google Диска), поля заполняются по правилам ниже,
    а если на телефоне есть Gemini Nano, он уточняет их. Всё можно поправить руками. */
-const qPh = $('q').placeholder;
+const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? few : many; };
+const kitPh = () => { const n = S.items.length; return n ? `Поиск по списку из ${n} ${plural(n, 'лекарства', 'лекарств', 'лекарств')}` : 'Поиск по названию, веществу и симптомам'; };
 // \b в JavaScript не понимает кириллицу: заменяем на границу слова с русскими буквами.
 const WB = '(?:(?<![а-яёa-z0-9])(?=[а-яёa-z0-9])|(?<=[а-яёa-z0-9])(?![а-яёa-z0-9]))';
 const cyr = r => new RegExp(r.source.split('\\b').join(WB), r.flags);
@@ -991,7 +992,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
-  {id: '2026-12-12g', date: '12 декабря', items: ['Новая шапка: StarMed по центру значка, рядом точка синхронизации (нажмите, чтобы узнать статус), справа ваше имя', 'Изменения документа сохраняются только после подтверждения']},
+  {id: '2026-12-12g', date: '12 декабря', items: ['Новая шапка: StarMed по центру значка, рядом точка синхронизации (нажмите, чтобы узнать статус), справа ваше имя', 'Изменения документа сохраняются только после подтверждения', 'В «Аптечке» убраны плитки с цифрами, шапка одинаковая в обоих разделах', 'В поиске аптечки написано, сколько всего лекарств']},
   {id: '2026-12-12f', date: '12 декабря', items: ['Переключение разделов стало быстрым и чётким, кнопка «Добавить / Сканировать» больше не дёргается', 'Список анализов компактный: каждый документ в одну строку — значок, название, дата и где сделано; врач и подробности по нажатию', 'Короткие названия: ОАК, ОАМ']},
   {id: '2026-12-12e', date: '12 декабря', items: ['Свайп между «Аптечкой» и «Анализами» теперь с анимацией: страница едет за пальцем', 'Имя в «Анализах» стоит в одной строке с логотипом']},
   {id: '2026-12-12d', date: '12 декабря', items: ['Свайп влево и вправо переключает «Аптечку» и «Анализы»', 'Потяните список вниз, чтобы обновить данные', 'Имя в «Анализах» теперь в стиле логотипа, фильтр года слева, направления справа']},
