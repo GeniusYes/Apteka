@@ -18,7 +18,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 input[type=search]::-webkit-search-cancel-button{display:none}
-html,body{min-height:100%}
+html,body{min-height:100%}html,#app,main{overflow-x:clip}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 "Golos Text",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -916,19 +916,23 @@ $('x-del').addEventListener('click', () => {
   const setPtr = (d, go) => { const k = Math.min(1, d / 80); ptr.style.opacity = k; ptr.style.transform = `translateY(${Math.min(d, 90) - 50}px) rotate(${d * 3}deg)`; ptr.classList.toggle('go', !!go); };
   const hidePtr = () => { ptr.style.transition = 'opacity .2s, transform .2s'; ptr.style.opacity = 0; ptr.style.transform = 'translateY(-60px)'; ptr.classList.remove('go'); setTimeout(() => { ptr.style.transition = ''; }, 220); };
   // Страница едет за пальцем, при переключении уезжает за край и новая выезжает с другой стороны.
-  const panes = () => [$('bar'), document.querySelector('main')];
-  const slide = (x, o, anim) => panes().forEach(el => { el.style.transition = anim ? 'transform .22s ease-out, opacity .22s ease-out' : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; el.style.opacity = o === 1 ? '' : o; });
+  // Быстрый «жух»: старая страница уезжает, новая выезжает; кнопка «Добавить / Сканировать» едет вместе с экраном.
+  let anim = false;
+  const panes = () => [$('bar'), document.querySelector('main'), $('add')];
+  const slide = (x, o, a) => panes().forEach(el => { el.style.transition = a ? 'transform 80ms ease-out, opacity 80ms ease-out' : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; el.style.opacity = o === 1 ? '' : o; });
   function switchView(v, dir) {
-    slide(dir * innerWidth, 0, true);
+    if (anim || v === ui.view) return;
+    anim = true;
+    slide(dir * innerWidth * 0.6, 0, true);
     setTimeout(() => {
       closePop(); ui.view = v; ui.q = ''; $('q').value = ''; scrollTo(0, 0); render(); if (v === 'docs') loadDocs();
-      slide(-dir * innerWidth * 0.35, 0, false);
-      requestAnimationFrame(() => requestAnimationFrame(() => slide(0, 1, true)));
-    }, 200);
+      slide(-dir * innerWidth * 0.3, 0, false);
+      requestAnimationFrame(() => requestAnimationFrame(() => { slide(0, 1, true); setTimeout(() => { anim = false; }, 90); }));
+    }, 80);
   }
   window.starSwitch = switchView;
   document.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1 || $('app').hidden || blocked(e.target)) { mode = 'x'; return; }
+    if (e.touches.length !== 1 || anim || $('app').hidden || blocked(e.target)) { mode = 'x'; return; }
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); mode = ''; pull = 0;
   }, {passive: true});
   document.addEventListener('touchmove', e => {
@@ -937,8 +941,8 @@ $('x-del').addEventListener('click', () => {
     if (!mode) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; mode = Math.abs(dx) > Math.abs(dy) * 1.5 ? 'h' : (dy > 0 && scrollY <= 0 ? 'p' : 'x'); }
     if (mode === 'p') { pull = Math.max(0, dy * 0.6); setPtr(pull); }
     if (mode === 'h') {
-      const can = dx < 0 ? ui.view === 'kit' : ui.view === 'docs', d = can ? dx : dx * 0.25;
-      slide(d, 1 - Math.min(0.6, Math.abs(d) / innerWidth), false);
+      const can = dx < 0 ? ui.view === 'kit' : ui.view === 'docs';
+      if (can && !anim) slide(dx, 1 - Math.min(0.6, Math.abs(dx) / innerWidth), false);
     }
   }, {passive: true});
   document.addEventListener('touchend', e => {
@@ -946,8 +950,9 @@ $('x-del').addEventListener('click', () => {
     if (m === 'h') {
       const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
       const v = dx < 0 ? 'docs' : 'kit';
+      if (anim) return;
       if (v !== ui.view && (Math.abs(dx) > innerWidth * 0.28 || Math.abs(dx) > 50 && Date.now() - t0 < 300)) switchView(v, dx < 0 ? -1 : 1);
-      else slide(0, 1, true);
+      else if (v !== ui.view) slide(0, 1, true);
     } else if (m === 'p') {
       if (pull >= 80 && booted) {
         busy = true; setPtr(80, true);
@@ -961,6 +966,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-12f', date: '12 декабря', items: ['Переключение разделов стало быстрым и чётким, кнопка «Добавить / Сканировать» больше не дёргается']},
   {id: '2026-12-12e', date: '12 декабря', items: ['Свайп между «Аптечкой» и «Анализами» теперь с анимацией: страница едет за пальцем', 'Имя в «Анализах» стоит в одной строке с логотипом']},
   {id: '2026-12-12d', date: '12 декабря', items: ['Свайп влево и вправо переключает «Аптечку» и «Анализы»', 'Потяните список вниз, чтобы обновить данные', 'Имя в «Анализах» теперь в стиле логотипа, фильтр года слева, направления справа']},
   {id: '2026-12-12c', date: '12 декабря', items: ['«Анализы» стали проще: вверху справа выбирается человек (по умолчанию вы сами), ниже фильтры «Направление» и «Год», а под ними один список документов']},
