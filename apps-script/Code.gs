@@ -4,9 +4,9 @@
  *
  * Где лежат данные:
  *  - основная база — в скрытом хранилище этого скрипта (Script Properties): её не видно на Google Диске;
- *  - резервные копии — JSON-файлы в папке «StarMed» на Диске владельца (раз в сутки при изменениях, хранятся 14 последних);
+ *  - резервные копии — JSON-файлы в папке «StarMed / Аптечка (копии)» на Диске владельца (раз в сутки при изменениях, хранятся 14 последних);
  *  - анализы и медицинские документы — файлы в подпапках StarMed / Евгений, Марина, Даниил.
- *    Папка StarMed расшарена членам семьи на просмотр. Источник правды для анализов — сами папки:
+ *    Папка StarMed открыта членам семьи на редактирование (сервер делает это сам). Источник правды для анализов — сами папки:
  *    чей документ — по папке, дата и название — по имени файла «ГГГГ-ММ-ДД Название.pdf»,
  *    клиника, врач и заметка — JSON в описании файла (необязательно). Файлы, положенные в эти папки
  *    вручную или другим способом, тоже появятся в приложении.
@@ -17,6 +17,7 @@ var CLIENT_ID = '40855097002-9cjvld1k8m0pr392tv7t2of63f6n4ehi.apps.googleusercon
 var BACKUP_FOLDER = 'StarMed';
 var OLD_FOLDERS = ['Умная аптечка'];  // прежние имена папки: найденная папка сама переименуется в StarMed
 var BACKUP_PREFIX = 'apteka_backup_';
+var BACKUP_SUB = 'Аптечка (копии)';  // подпапка StarMed для копий базы аптечки
 var BACKUP_KEEP = 14;
 var BACKUP_EVERY_MS = 24 * 3600 * 1000;
 var LOG_KEEP = 150;
@@ -115,13 +116,22 @@ function folder_() {
   return f;
 }
 
+/** Подпапка для копий базы. Старые копии из корня StarMed переносятся в неё. */
+function backupFolder_() {
+  var root = folder_(), it = root.getFoldersByName(BACKUP_SUB);
+  var sub = it.hasNext() ? it.next() : root.createFolder(BACKUP_SUB);
+  var fi = root.getFiles();
+  while (fi.hasNext()) { var x = fi.next(); if (x.getName().indexOf(BACKUP_PREFIX) === 0) x.moveTo(sub); }
+  return sub;
+}
+
 function maybeBackup_(db, force) {
   var p = PropertiesService.getScriptProperties();
   var last = Number(p.getProperty('lastBackup') || 0);
   if (!force && Date.now() - last < BACKUP_EVERY_MS) return '';
   var tz = TZ;
   var name = BACKUP_PREFIX + Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd_HH-mm') + '.json';
-  var f = folder_();
+  var f = backupFolder_();
   f.createFile(name, JSON.stringify({app: 'apteka', savedAt: new Date().toISOString(), items: db.items, members: db.members, log: db.log}, null, 1), 'application/json');
   p.setProperty('lastBackup', String(Date.now()));
   var files = [], fi = f.getFiles();
@@ -230,9 +240,10 @@ function view_(user, db) {
 function setup() {
   var f = folder_();
   PEOPLE.forEach(personFolder_);
+  backupFolder_();
   shareFolder_(true);
   Logger.log('Папка StarMed: ' + f.getUrl());
-  Logger.log('Доступ на просмотр: ' + f.getViewers().map(function (u) { return u.getEmail(); }).join(', '));
+  Logger.log('Доступ на редактирование: ' + f.getEditors().map(function (u) { return u.getEmail(); }).join(', '));
   Logger.log('Документов в папках: ' + docs_(true).length);
   Logger.log('Распознавание текста: ' + (ocrSelfTest_() ? 'работает' : 'НЕ работает'));
   Logger.log('Лекарств в базе: ' + load_().items.length);
@@ -245,13 +256,13 @@ function personFolder_(name) {
   return it.hasNext() ? it.next() : root.createFolder(name);
 }
 
-/** Открывает членам семьи папку StarMed на просмотр (один раз на каждый email). */
+/** Открывает членам семьи папку StarMed на редактирование (один раз на каждый email). */
 function shareFolder_(force) {
   var p = PropertiesService.getScriptProperties(), done = (p.getProperty('sharedTo') || '').split(',');
   var todo = load_().members.filter(function (m) { return force || done.indexOf(m) < 0; });
   if (!todo.length) return;
-  var f = folder_(), have = f.getViewers().concat(f.getEditors()).map(function (u) { return String(u.getEmail()).toLowerCase(); });
-  todo.forEach(function (m) { if (have.indexOf(m) < 0) f.addViewer(m); if (done.indexOf(m) < 0) done.push(m); });
+  var f = folder_(), have = f.getEditors().map(function (u) { return String(u.getEmail()).toLowerCase(); });
+  todo.forEach(function (m) { if (have.indexOf(m) < 0) f.addEditor(m); if (done.indexOf(m) < 0) done.push(m); });
   p.setProperty('sharedTo', done.filter(String).join(','));
 }
 
