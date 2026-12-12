@@ -174,18 +174,23 @@ jobs:
       - name: Publish APK to the site
         if: github.ref == 'refs/heads/main'
         run: |
+          # Файл с номером версии в имени (StarMed_2.0.N.apk), старые версии убираем.
+          # Apteka.apk остаётся постоянной ссылкой на последнюю версию.
+          VER=2.0.${{ github.run_number }}
           mkdir -p downloads
+          git rm -q --ignore-unmatch 'downloads/StarMed_*.apk'
+          cp android/app/build/outputs/apk/debug/app-debug.apk downloads/StarMed_$VER.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk downloads/Apteka.apk
           STAMP=$(TZ=Asia/Almaty date '+%Y-%m-%d %H:%M')
-          printf '{\n  "version": "2.0.%s",\n  "built": "%s"\n}\n' "${{ github.run_number }}" "$STAMP" > downloads/apk.json
+          printf '{\n  "version": "%s",\n  "built": "%s",\n  "url": "https://geniusyes.github.io/Apteka/downloads/StarMed_%s.apk"\n}\n' "$VER" "$STAMP" "$VER" > downloads/apk.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add downloads
+          git add -A downloads
           git commit -m "APK 2.0.${{ github.run_number }}"
           git pull --rebase origin main
           git push origin HEAD:main
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Apteka-2.0.${{ github.run_number }}
+          name: StarMed_2.0.${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk

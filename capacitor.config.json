@@ -1,6 +1,6 @@
 {
   "appId": "kz.family.apteka",
-  "appName": "Аптечка",
+  "appName": "StarMed",
   "webDir": "www",
   "android": {
     "backgroundColor": "#d7262e"

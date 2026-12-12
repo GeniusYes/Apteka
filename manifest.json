@@ -1,6 +1,6 @@
 {
-  "name": "Умная аптечка",
-  "short_name": "Аптечка",
+  "name": "StarMed",
+  "short_name": "StarMed",
   "description": "Семейная аптечка с общей базой на Google Диске",
   "start_url": "./",
   "scope": "./",
