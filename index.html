@@ -115,7 +115,10 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .tabs{display:flex;gap:4px;margin-top:14px;background:rgba(0,0,0,.16);border-radius:14px;padding:4px}
 .tabs button{flex:1;border:0;background:none;color:#fff;height:40px;border-radius:10px;font-weight:600;font-size:15px}
 .tabs button.on{background:#fff;color:var(--red2)}
-.hb.who{width:auto!important;padding:0 10px 0 14px!important;justify-content:flex-start!important;font-size:16px}.hb.who svg{width:18px;height:18px;opacity:.9}
+.hb.who{width:auto!important;background:none;padding:0 6px 0 10px!important;gap:5px;justify-content:flex-start!important;font:700 clamp(19px,4vw,24px)/1 Unbounded,sans-serif;letter-spacing:-.02em;transition:background .15s}
+.hb.who svg{width:16px;height:16px;stroke-width:3;opacity:.85;transition:transform .2s}.hb.who:active,.hb.who.open{background:rgba(255,255,255,.16)}.hb.who.open svg{transform:rotate(180deg)}
+.ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));z-index:30;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.2);display:grid;place-items:center;opacity:0;transform:translateY(-60px);pointer-events:none}
+.ptr svg{width:22px;height:22px;color:var(--red)}.ptr.go svg{animation:sp .8s linear infinite}
 .pop{position:absolute;z-index:40;min-width:180px;max-height:60vh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:6px}
 .pop button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;border:0;background:none;text-align:left;padding:11px 12px;border-radius:10px;font-size:15px}
 .pop button:hover{background:var(--soft)}.pop button.on{font-weight:700;color:var(--red2)}.pop button i{font-style:normal;color:var(--mute);font-size:13px;font-weight:400}
@@ -225,6 +228,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 </div></div>
 
 <div class="pop" id="pop" hidden></div>
+<div class="ptr" id="ptr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></div>
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">Вернуть</button></div>
 
 <script>
@@ -593,8 +597,8 @@ if (ui.dyear === undefined) ui.dyear = thisYear();
 const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 function docChips() {
   const spec = ui.dspec || '', year = ui.dyear || '';
-  $('quick').innerHTML = `<div class="dds"><button class="ddb${spec ? ' set' : ''}" data-dd="spec"><b>${esc(spec || 'Все направления')}</b>${CHEV}</button>` +
-    `<button class="ddb${year ? ' set' : ''}" data-dd="year"><b>${esc(year ? year + ' год' : 'Все годы')}</b>${CHEV}</button></div>`;
+  $('quick').innerHTML = `<div class="dds"><button class="ddb${year ? ' set' : ''}" data-dd="year"><b>${esc(year ? year + ' год' : 'Все годы')}</b>${CHEV}</button>` +
+    `<button class="ddb${spec ? ' set' : ''}" data-dd="spec"><b>${esc(spec || 'Все направления')}</b>${CHEV}</button></div>`;
   $('chips').innerHTML = ''; $('quick').hidden = !API_URL; $('chips').hidden = true;
 }
 /* Аккуратное выпадающее меню под кнопкой. */
@@ -606,7 +610,7 @@ function openPop(anchor, items, cur, pick) {
   const w = Math.max(r.width, 200), left = Math.min(r.left + scrollX, scrollX + innerWidth - w - 8);
   m.style.minWidth = w + 'px'; m.style.left = Math.max(8, left) + 'px'; m.style.top = (r.bottom + scrollY + 6) + 'px';
 }
-const closePop = () => { $('pop').hidden = true; popPick = null; };
+const closePop = () => { $('pop').hidden = true; popPick = null; $('who').classList.remove('open'); };
 $('pop').addEventListener('click', e => { const b = e.target.closest('[data-pv]'); if (!b) return; const f = popPick; closePop(); if (f) f(b.dataset.pv); });
 document.addEventListener('click', e => { if (!$('pop').hidden && !e.target.closest('#pop') && !e.target.closest('[data-dd]') && !e.target.closest('#who')) closePop(); }, true);
 addEventListener('scroll', () => { if (!$('pop').hidden) closePop(); }, {passive: true});
@@ -614,6 +618,7 @@ $('who').addEventListener('click', e => {
   if (!$('pop').hidden) return closePop();
   const all = S.docs || [];
   openPop($('who'), PEOPLE.map(p => [p, p, all.filter(d => d.person === p).length]), curPerson(), v => { ui.dperson = v; scrollTo(0, 0); render(); });
+  $('who').classList.add('open');
 });
 $('quick').addEventListener('click', e => {
   const b = e.target.closest('[data-dd]'); if (!b) return;
@@ -900,9 +905,45 @@ $('x-del').addEventListener('click', () => {
   $('dveil').classList.add('open'); syncBack();
 });
 
+/* ======== жесты: свайп влево/вправо между «Аптечкой» и «Анализами», потянуть вниз — обновить ======== */
+{
+  let x0 = 0, y0 = 0, t0 = 0, mode = '', pull = 0, busy = false;
+  const ptr = $('ptr');
+  const blocked = el => !!(el.closest('.veil.open') || el.closest('.pop') || el.closest('input,textarea,select') || el.closest('.chips') && el.closest('.chips').scrollWidth > el.closest('.chips').clientWidth);
+  const setPtr = (d, go) => { const k = Math.min(1, d / 80); ptr.style.opacity = k; ptr.style.transform = `translateY(${Math.min(d, 90) - 50}px) rotate(${d * 3}deg)`; ptr.classList.toggle('go', !!go); };
+  const hidePtr = () => { ptr.style.transition = 'opacity .2s, transform .2s'; ptr.style.opacity = 0; ptr.style.transform = 'translateY(-60px)'; ptr.classList.remove('go'); setTimeout(() => { ptr.style.transition = ''; }, 220); };
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || $('app').hidden || blocked(e.target)) { mode = 'x'; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); mode = ''; pull = 0;
+  }, {passive: true});
+  document.addEventListener('touchmove', e => {
+    if (mode === 'x' || busy) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (!mode) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; mode = Math.abs(dx) > Math.abs(dy) * 1.5 ? 'h' : (dy > 0 && scrollY <= 0 ? 'p' : 'x'); }
+    if (mode === 'p') { pull = Math.max(0, dy * 0.6); setPtr(pull); }
+  }, {passive: true});
+  document.addEventListener('touchend', e => {
+    const m = mode; mode = '';
+    if (m === 'h') {
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - t0 < 700) {
+        const v = dx < 0 ? 'docs' : 'kit';
+        if (v !== ui.view) { closePop(); ui.view = v; ui.q = ''; $('q').value = ''; scrollTo(0, 0); render(); if (v === 'docs') loadDocs(); }
+      }
+    } else if (m === 'p') {
+      if (pull >= 80 && booted) {
+        busy = true; setPtr(80, true);
+        const done = () => { busy = false; hidePtr(); };
+        Promise.all([run('getAll'), ui.view === 'docs' ? loadDocs() : null]).then(done, done);
+      } else hidePtr();
+    }
+  }, {passive: true});
+}
+
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-12d', date: '12 декабря', items: ['Свайп влево и вправо переключает «Аптечку» и «Анализы»', 'Потяните список вниз, чтобы обновить данные', 'Имя в «Анализах» теперь в стиле логотипа, фильтр года слева, направления справа']},
   {id: '2026-12-12c', date: '12 декабря', items: ['«Анализы» стали проще: вверху справа выбирается человек (по умолчанию вы сами), ниже фильтры «Направление» и «Год», а под ними один список документов']},
   {id: '2026-12-12b', date: '12 декабря', items: ['Новый раздел «Анализы»: сканируйте анализы, УЗИ и выписки камерой телефона', 'Приложение само распознаёт текст и подсказывает, чей это документ, что это и какого числа', 'Документы Евгения, Марины и Даниила хранятся в общей папке StarMed на Google Диске', 'Скан можно открыть в полном качестве или отправить в мессенджер кнопкой «Поделиться»', 'Первой страницей в PDF идёт чистая распечатка распознанного текста, за ней сам скан', 'Документы разложены по направлениям (урология, кардиология, общие анализы…) и годам, направление ставится само и меняется при сохранении']},
   {id: '2026-12-12', date: '12 декабря', items: ['Приложение теперь называется StarMed', 'После каждого обновления показывается, что нового']},
