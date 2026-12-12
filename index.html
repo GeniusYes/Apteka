@@ -128,6 +128,12 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .ddb{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:12px;height:44px;padding:0 10px 0 12px;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden}
 .ddb b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}.ddb svg{width:16px;height:16px;flex:none}.ddb.set{border-color:var(--ink)}
 .dtag{white-space:nowrap;display:inline-block;font-size:12px;color:var(--mute);background:var(--soft);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px;font-weight:500}
+.dlist{background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.doc1{display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;overflow:hidden}
+.doc1:last-child{border-bottom:0}.doc1:active{background:var(--soft)}
+.doc1 b{font-weight:600;font-size:16px;flex:none;max-width:62%;overflow:hidden;text-overflow:ellipsis}
+.dsub{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dic1{font-size:17px;width:22px;text-align:center;flex:none}
 .pgrp{font:700 17px/1.2 Unbounded,sans-serif;color:var(--ink);margin-top:26px}
 .sgrp{font-size:13px;color:var(--mute);margin:12px 0 6px;display:flex;justify-content:space-between;text-transform:uppercase;letter-spacing:.04em}
 .doc{flex-direction:row;align-items:center;gap:12px;cursor:pointer}
@@ -567,7 +573,7 @@ const SCAN = NATIVE && Capacitor.isPluginAvailable && Capacitor.isPluginAvailabl
 const DTYPES = ['Анализ крови общий', 'Биохимия крови', 'Анализ мочи общий', 'Гормоны щитовидной железы', 'Коагулограмма', 'Анализ кала', 'УЗИ брюшной полости', 'УЗИ щитовидной железы', 'УЗИ почек', 'УЗИ малого таза', 'УЗИ молочных желез', 'ЭхоКГ', 'ЭКГ', 'МРТ', 'КТ', 'Рентген', 'Флюорография', 'Выписка', 'Заключение врача', 'Справка', 'Рецепт', 'Прививки'];
 const myPerson = () => { const n = who(S.user); return PEOPLE.includes(n) ? n : PEOPLE[0]; };
 const fmtD = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
-const DICON = [[/узи|эхо|ультразв/, '🔊'], [/экг|кардио/, '❤️'], [/мрт|кт\b|рентген|флюор|томогр/, '🩻'], [/кров|биохим|гормон|коагул|ттг|антител|пцр/, '🩸'], [/моч|кал\b/, '🧪'], [/привив|вакцин/, '💉'], [/рецепт/, '💊'], [/выписк|эпикриз|заключ|консульт|справк/, '📋']];
+const DICON = [[/узи|эхо|ультразв/, '📡'], [/экг|кардио/, '❤️'], [/мрт|кт\b|рентген|флюор|томогр/, '🩻'], [/кров|биохим|гормон|коагул|ттг|антител|пцр/, '🩸'], [/моч|кал\b/, '🧪'], [/привив|вакцин/, '💉'], [/рецепт/, '💊'], [/выписк|эпикриз|заключ|консульт|справк/, '📋']];
 DICON.forEach(x => { x[0] = cyr(x[0]); });
 const dIcon = t => (DICON.find(([r]) => r.test(norm(t))) || [0, '📄'])[1];
 /* Направления (метки). Ставятся автоматически по названию и тексту, при сохранении можно поменять. */
@@ -647,14 +653,14 @@ function docsHtml() {
   const L = mine.filter(d => (!ui.dspec || specOf(d) === ui.dspec) && (!ui.dyear || yearOf(d) === ui.dyear) &&
     words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, specOf(d), fmtD(d.date)].join(' ')).includes(w)))
     .sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
-  if (L.length) return btn + `<div class="grid">${L.map(docCard).join('')}</div>`;
+  if (L.length) return btn + `<div class="dlist">${L.map(docCard).join('')}</div>`;
   if (!mine.length) return btn + `<div class="empty">У ${p === 'Евгений' ? 'Евгения' : p === 'Марина' ? 'Марины' : 'Даниила'} пока нет документов.<br>Нажмите «Сканировать».</div>`;
   const more = ui.dyear ? ` <button class="lo" id="allyears">Показать все годы</button>` : '';
   return btn + `<div class="empty">${ui.dyear && !words.length && !ui.dspec ? `За ${ui.dyear} год документов нет.` : 'Ничего не нашлось.'}${more}</div>`;
 }
 function docCard(d) {
-  const sub = [fmtD(d.date), d.clinic, d.doctor].filter(Boolean).join(' · ');
-  return `<article class="card doc" data-o="${esc(d.id)}"><div class="dic">${dIcon(d.title)}</div><div class="t"><div class="nm">${esc(d.title)}${ui.dspec ? '' : `<span class="dtag">${esc(specOf(d))}</span>`}</div>${sub ? `<div class="ps">${esc(sub)}</div>` : ''}${d.notes ? `<div class="nt">${esc(d.notes)}</div>` : ''}</div></article>`;
+  const sub = [fmtD(d.date), d.doctor].filter(Boolean).join(' · ');
+  return `<article class="doc1" data-o="${esc(d.id)}"><span class="dic1">${dIcon(d.title)}</span><b>${esc(d.title)}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}</article>`;
 }
 let docsLoading = false;
 async function loadDocs() {
@@ -966,7 +972,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
-  {id: '2026-12-12f', date: '12 декабря', items: ['Переключение разделов стало быстрым и чётким, кнопка «Добавить / Сканировать» больше не дёргается']},
+  {id: '2026-12-12f', date: '12 декабря', items: ['Переключение разделов стало быстрым и чётким, кнопка «Добавить / Сканировать» больше не дёргается', 'Список анализов компактный: каждый документ в одну строку — значок, название, дата и врач; подробности по нажатию']},
   {id: '2026-12-12e', date: '12 декабря', items: ['Свайп между «Аптечкой» и «Анализами» теперь с анимацией: страница едет за пальцем', 'Имя в «Анализах» стоит в одной строке с логотипом']},
   {id: '2026-12-12d', date: '12 декабря', items: ['Свайп влево и вправо переключает «Аптечку» и «Анализы»', 'Потяните список вниз, чтобы обновить данные', 'Имя в «Анализах» теперь в стиле логотипа, фильтр года слева, направления справа']},
   {id: '2026-12-12c', date: '12 декабря', items: ['«Анализы» стали проще: вверху справа выбирается человек (по умолчанию вы сами), ниже фильтры «Направление» и «Год», а под ними один список документов']},
