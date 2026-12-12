@@ -361,6 +361,14 @@ function docsRoute_(user, action, p) {
     var ff = docFile_(p.id, false).file;
     return {name: ff.getName(), mime: ff.getMimeType(), data: Utilities.base64Encode(ff.getBlob().getBytes())};
   }
+  if (action === 'docOcr') {
+    var tx = '', er = '';
+    (p.ocr || []).slice(0, 4).forEach(function (o) {
+      try { tx += ocr_(Utilities.base64Decode(o.data), o.mime || 'image/jpeg') + '\n'; } catch (e) { er = String(e.message || e); }
+    });
+    return {text: tx.slice(0, 20000), ocrError: er};
+  }
+  if (action === 'docClean') return {data: Utilities.base64Encode(cleanPdf_(cleanDoc_(p.doc || {}), String(p.text || '')))};
   if (action === 'docUpload') {
     var mime = /^(application\/pdf|image\/(jpeg|png|webp|heic))$/.test(p.mime || '') ? p.mime : 'application/pdf';
     var ext = {'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic'}[mime];
@@ -383,9 +391,17 @@ function docsRoute_(user, action, p) {
       dd.file.setTrashed(true);
       return {ok: true};
     } else if (action === 'docSave') {
-      var d = cleanDoc_(p.doc || {}), found = docFile_(p.doc && p.doc.id, true), f = found.file;
-      var dest = personFolder_(d.person);
-      if (found.person !== d.person) f.moveTo(dest);
+      var d = cleanDoc_(p.doc || {}), dest = personFolder_(d.person), found, f;
+      if (p.data) {  // новый документ: файл приходит целиком (распечатка + скан)
+        var mt = /^(application\/pdf|image\/(jpeg|png|webp|heic))$/.test(p.mime || '') ? p.mime : 'application/pdf';
+        var ex = {'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic'}[mt];
+        f = dest.createFile(Utilities.newBlob(Utilities.base64Decode(p.data), mt, d.date + ' ' + d.title + ex));
+        found = {file: f, person: ''};
+        shareFolder_(false);
+      } else {
+        found = docFile_(p.doc && p.doc.id, true); f = found.file;
+        if (found.person !== d.person) f.moveTo(dest);
+      }
       f.setName(uniqueName_(dest, d.date + ' ' + d.title + (ext_(f.getName()) || '.pdf'), f.getId()));
       var meta = {clinic: d.clinic, doctor: d.doctor, notes: d.notes, by: user, at: stamp_()};
       Object.keys(meta).forEach(function (k) { if (!meta[k]) delete meta[k]; });
@@ -403,5 +419,33 @@ function docsRoute_(user, action, p) {
     return view_(user, db);
   } finally {
     lock.releaseLock();
+  }
+}
+
+/** Чистая распечатка распознанного текста: HTML → Google Документ → PDF (средствами Диска). */
+function cleanPdf_(d, text) {
+  var e = function (x) { return String(x || '').replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
+  var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.date), date = dm ? dm[3] + '.' + dm[2] + '.' + dm[1] : '';
+  var meta = [d.person, date, d.clinic, d.doctor].filter(String).map(e).join(' &nbsp;·&nbsp; ');
+  var body = text.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().split('\n')
+    .map(function (l) { return l.trim() ? '<p>' + e(l) + '</p>' : '<p>&nbsp;</p>'; }).join('');
+  var html = '<html><head><meta charset="utf-8"><style>body{font-family:Arial;font-size:11pt;line-height:1.3}' +
+    'h1{font-size:18pt;margin:0 0 4pt}p{margin:0}.m{color:#555555;font-size:10pt}.n{color:#888888;font-size:8pt}</style></head><body>' +
+    '<h1>' + e(d.title) + '</h1><p class="m">' + meta + '</p><hr>' + body +
+    '<hr><p class="n">Распечатка текста, распознанного со скана автоматически, возможны ошибки. Подписи и печати есть на скане оригинала на следующих страницах.</p></body></html>';
+  var auth = {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()}, b = 'starmed' + Date.now();
+  var payload = Utilities.newBlob('--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+    JSON.stringify({name: 'starmed-clean', mimeType: 'application/vnd.google-apps.document'}) +
+    '\r\n--' + b + '\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n' + html + '\r\n--' + b + '--').getBytes();
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+    method: 'post', contentType: 'multipart/related; boundary=' + b, payload: payload, headers: auth, muteHttpExceptions: true});
+  if (r.getResponseCode() !== 200) throw new Error('Распечатка ' + r.getResponseCode());
+  var id = JSON.parse(r.getContentText()).id;
+  try {
+    var pdf = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=application/pdf', {headers: auth, muteHttpExceptions: true});
+    if (pdf.getResponseCode() !== 200) throw new Error('Распечатка PDF ' + pdf.getResponseCode());
+    return pdf.getBlob().getBytes();
+  } finally {
+    UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id, {method: 'delete', headers: auth, muteHttpExceptions: true});
   }
 }

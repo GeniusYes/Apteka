@@ -121,7 +121,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .scanbig{display:inline-flex;align-items:center;gap:8px;margin:10px 0 2px}.scanbig svg{width:20px;height:20px}
 .spin{display:inline-block;width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--red);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes sp{to{transform:rotate(360deg)}}
 .dst{font-size:14px;color:var(--mute);margin:-6px 0 12px}
-.ocr summary{font-size:13px;color:var(--mute);cursor:pointer;margin-bottom:8px}.ocr pre{font:12px/1.4 "Golos Text",sans-serif;white-space:pre-wrap;max-height:220px;overflow:auto;background:var(--soft);border-radius:10px;padding:8px;margin:0 0 12px}
+.ocr summary{font-size:13px;color:var(--mute);cursor:pointer;margin:4px 0 8px}.ocr textarea{width:100%;font:13px/1.4 "Golos Text",sans-serif;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px;margin:0 0 12px;resize:vertical}
 .dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 16px}.dl dt{color:var(--mute)}.dl dd{margin:0;overflow-wrap:anywhere}
 .acts .btn{flex:1 1 auto}
 @media(max-width:700px){.scanbig{display:none}}
@@ -191,7 +191,10 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <label class="fld"><span>Клиника или лаборатория</span><input id="d-clinic"></label>
   <label class="fld"><span>Врач</span><input id="d-doctor"></label>
   <label class="fld"><span>Заметка</span><textarea id="d-notes" placeholder="Например, норма / повторить через полгода"></textarea></label>
-  <details class="ocr" id="d-ocr" hidden><summary>Распознанный текст</summary><pre id="d-text"></pre></details>
+  <div id="d-ocr" hidden>
+    <label class="chk"><input type="checkbox" id="d-clean" checked> Первой страницей — чистая распечатка текста</label>
+    <details class="ocr"><summary>Распознанный текст (можно поправить)</summary><textarea id="d-text" rows="10"></textarea></details>
+  </div>
   <div class="acts"><button type="button" class="btn" id="d-cancel">Отмена</button><button class="btn pri" type="submit" id="d-save">Сохранить</button></div>
 </form></div>
 
@@ -590,10 +593,10 @@ async function startScan() {
   if (!r || r.cancelled || !(r.pdf || (r.pages && r.pages.length))) return;
   const d = newDraft();
   try {
-    const data = await b64(await nativeBlob(r.pdf || r.pages[0]));
+    d.src = await nativeBlob(r.pdf || r.pages[0]); d.srcMime = r.pdf ? 'application/pdf' : 'image/jpeg';
     const ocr = [];
     for (const pg of (r.pages || []).slice(0, 3)) ocr.push(await shrink(await nativeBlob(pg)));
-    upload(d, {data, mime: r.pdf ? 'application/pdf' : 'image/jpeg', ocr});
+    upload(d, {ocr});
   } catch (e) { draftErr(d, e); }
 }
 $('pick').addEventListener('change', async e => {
@@ -601,10 +604,11 @@ $('pick').addEventListener('change', async e => {
   if (f.size > 25e6) return toast('Файл больше 25 МБ, такой не загрузится.');
   const d = newDraft();
   try {
-    const pdf = f.type === 'application/pdf', data = await b64(f);
+    const pdf = f.type === 'application/pdf';
+    d.src = f; d.srcMime = f.type || 'application/pdf';
     let ocr = [];
-    if (pdf) { if (f.size < 8e6) ocr = [{data, mime: f.type}]; } else ocr = [await shrink(f).catch(() => ({data, mime: f.type}))];
-    upload(d, {data, mime: f.type || 'application/pdf', ocr});
+    if (pdf) { if (f.size < 8e6) ocr = [{data: await b64(f), mime: f.type}]; } else ocr = [await shrink(f).catch(async () => ({data: await b64(f), mime: f.type}))];
+    upload(d, {ocr});
   } catch (x) { draftErr(d, x); }
 });
 
@@ -612,7 +616,7 @@ $('pick').addEventListener('change', async e => {
 let draft = null;
 function newDraft() {
   const d = {id: '', isNew: true, uploading: true, person: myPerson(), title: '', date: todayStr(), clinic: '', doctor: '', notes: '', text: '', touched: {}};
-  draft = d; openDocForm(d); setDst(d, '<span class="spin"></span>Загружаю скан и распознаю текст…'); return d;
+  draft = d; openDocForm(d); setDst(d, '<span class="spin"></span>Распознаю текст…'); return d;
 }
 const setDst = (d, h) => { if (draft === d) $('d-st').innerHTML = h; };
 function draftErr(d, e) { d.uploading = false; setDst(d, 'Не загрузилось: ' + esc(navigator.onLine ? e.message : 'нет интернета') + '. Закройте окно и попробуйте ещё раз.'); }
@@ -626,7 +630,7 @@ function openDocForm(d) {
   $('d-st').innerHTML = d.isNew ? '' : esc(d.name || '');
   for (const k of DF) $('d-' + k).value = d[k] || '';
   $('dtypes').innerHTML = DTYPES.map(x => `<option value="${esc(x)}">`).join('');
-  $('d-ocr').hidden = true; dSegs();
+  $('d-ocr').hidden = true; $('d-save').disabled = false; dSegs();
   $('sveil').classList.add('open'); syncBack();
 }
 const dSegs = () => $('d-person').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft && b.dataset.p === draft.person));
@@ -637,20 +641,20 @@ function fill(d, g) {
   dSegs(); return n;
 }
 async function upload(d, payload) {
-  let r;
-  try { r = await remote('docUpload', payload); } catch (e) { return draftErr(d, e); }
-  if (draft !== d) { remote('docDiscard', {id: r.fileId}).catch(() => {}); return; }
-  d.id = r.fileId; d.uploading = false; d.text = r.text || '';
+  let r = {text: ''};
+  if ((payload.ocr || []).length) { try { r = await remote('docOcr', payload); } catch (e) { r = {text: '', ocrError: e.message}; } }
+  if (draft !== d) return;
+  d.uploading = false; d.text = r.text || '';
   const has = d.text.replace(/\s/g, '').length > 20;
-  if (has) { $('d-text').textContent = d.text; $('d-ocr').hidden = false; }
+  $('d-text').value = d.text; $('d-ocr').hidden = !has; $('d-clean').checked = has && d.srcMime === 'application/pdf' || has && /^image\/(jpeg|png)$/.test(d.srcMime);
   fill(d, guessDoc(d.text));
-  if (!has) return setDst(d, 'Скан загружен. Текст не распознался' + (r.ocrError ? ' (' + esc(r.ocrError.slice(0, 80)) + ')' : '') + ', заполните поля сами.');
-  setDst(d, 'Скан загружен. Поля заполнены по ключевым словам, проверьте их.' + (SCAN ? ' <span class="spin"></span>Уточняю с Gemini Nano…' : ''));
+  if (!has) return setDst(d, 'Текст не распознался' + (r.ocrError ? ' (' + esc(r.ocrError.slice(0, 80)) + ')' : '') + ', заполните поля сами.');
+  setDst(d, 'Поля заполнены по ключевым словам, проверьте их.' + (SCAN ? ' <span class="spin"></span>Уточняю с Gemini Nano…' : ''));
   if (!SCAN) return;
   const n = await nanoGuess(d.text);
   if (draft !== d) return;
-  if (n) { fill(d, n); setDst(d, 'Скан загружен. Поля заполнил Gemini Nano на телефоне, проверьте их.'); }
-  else setDst(d, 'Скан загружен. Поля заполнены по ключевым словам, проверьте их.');
+  if (n) { fill(d, n); setDst(d, 'Поля заполнил Gemini Nano на телефоне, проверьте их.'); }
+  else setDst(d, 'Поля заполнены по ключевым словам, проверьте их.');
 }
 async function nanoGuess(text) {
   const prompt = 'Это текст медицинского документа, распознанный со скана. Семья: Стародубцев Евгений (папа), Стародубцева Марина (мама), Стародубцев Даниил (сын).\n' +
@@ -701,15 +705,57 @@ function guessDoc(text) {
 async function docSubmit(e) {
   e.preventDefault();
   const d = draft; if (!d) return;
-  if (d.uploading) return toast('Подождите, скан ещё загружается.');
-  if (!d.id) return toast('Скан не загрузился. Закройте окно и попробуйте ещё раз.');
+  if (d.uploading) return toast('Подождите, текст ещё распознаётся.');
+  if (d.saving) return;
   for (const k of DF) d[k] = $('d-' + k).value.trim();
   if (!d.title) return $('d-title').focus();
   const doc = {id: d.id, person: d.person, title: d.title, date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes};
+  if (d.isNew && d.src) return saveNew(d, doc);
+  if (!d.id) return toast('Скан не загрузился. Закройте окно и попробуйте ещё раз.');
   draft = null; $('sveil').classList.remove('open'); syncBack();
   const L = (S.docs || []).filter(x => x.id !== doc.id); L.push({...doc, name: doc.date + ' ' + doc.title}); S.docs = L; render();
   run('docSave', {doc});
 }
+/* Новый документ: собираем PDF (распечатка текста + скан) и загружаем одним файлом. */
+let pdfLib = null;
+const loadPdfLib = () => pdfLib ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = () => { pdfLib = null; rej(new Error('не загрузилась библиотека PDF')); }; document.head.appendChild(s); });
+async function buildPdf(d, doc) {
+  let main = d.src, mime = d.srcMime;
+  const text = $('d-text').value.trim(), clean = $('d-clean').checked && text.replace(/\s/g, '').length > 20;
+  const imgOk = /^image\/(jpeg|png)$/.test(mime);
+  if (!clean && !imgOk) return {data: await b64(main), mime};
+  const P = await loadPdfLib(), out = await P.PDFDocument.create();
+  if (clean) {
+    const c = await remote('docClean', {doc, text});
+    const cp = await P.PDFDocument.load(await fromB64(c.data, 'application/pdf').arrayBuffer());
+    (await out.copyPages(cp, cp.getPageIndices())).forEach(pg => out.addPage(pg));
+  }
+  if (mime === 'application/pdf') {
+    const sp = await P.PDFDocument.load(await main.arrayBuffer(), {ignoreEncryption: true});
+    (await out.copyPages(sp, sp.getPageIndices())).forEach(pg => out.addPage(pg));
+  } else if (imgOk) {
+    const bytes = await main.arrayBuffer(), img = mime === 'image/png' ? await out.embedPng(bytes) : await out.embedJpg(bytes);
+    const k = Math.min(1, 595 / img.width, 842 / img.height), w = img.width * k, h = img.height * k;
+    out.addPage([w, h]).drawImage(img, {x: 0, y: 0, width: w, height: h});
+  } else return {data: await b64(main), mime};
+  return {data: await b64(new Blob([await out.save()], {type: 'application/pdf'})), mime: 'application/pdf'};
+}
+async function saveNew(d, doc) {
+  d.saving = true; $('d-save').disabled = true;
+  setDst(d, '<span class="spin"></span>' + ($('d-clean').checked && !$('d-ocr').hidden ? 'Делаю распечатку и сохраняю…' : 'Сохраняю…'));
+  try {
+    const f = await buildPdf(d, doc);
+    ui.pending++; setSync();
+    try { S = await remote('docSave', {doc, data: f.data, mime: f.mime}); ls.set('apteka-cache', S); ui.err = ''; }
+    finally { ui.pending--; }
+    if (draft === d) { draft = null; $('sveil').classList.remove('open'); syncBack(); }
+    toast(`«${doc.title}» сохранён в папку ${doc.person}`); render();
+  } catch (e) {
+    setDst(d, 'Не сохранилось: ' + esc(navigator.onLine ? e.message : 'нет интернета') + '. Нажмите «Сохранить» ещё раз.');
+  }
+  d.saving = false; $('d-save').disabled = false;
+}
+
 function openDoc(id) {
   const d = (S.docs || []).find(x => x.id === id); if (!d) return;
   ui.docId = id; $('xT').textContent = d.title;
@@ -765,7 +811,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
-  {id: '2026-12-12b', date: '12 декабря', items: ['Новый раздел «Анализы»: сканируйте анализы, УЗИ и выписки камерой телефона', 'Приложение само распознаёт текст и подсказывает, чей это документ, что это и какого числа', 'Документы Евгения, Марины и Даниила хранятся в общей папке StarMed на Google Диске', 'Скан можно открыть в полном качестве или отправить в мессенджер кнопкой «Поделиться»']},
+  {id: '2026-12-12b', date: '12 декабря', items: ['Новый раздел «Анализы»: сканируйте анализы, УЗИ и выписки камерой телефона', 'Приложение само распознаёт текст и подсказывает, чей это документ, что это и какого числа', 'Документы Евгения, Марины и Даниила хранятся в общей папке StarMed на Google Диске', 'Скан можно открыть в полном качестве или отправить в мессенджер кнопкой «Поделиться»', 'Первой страницей в PDF идёт чистая распечатка распознанного текста, за ней сам скан']},
   {id: '2026-12-12', date: '12 декабря', items: ['Приложение теперь называется StarMed', 'После каждого обновления показывается, что нового']},
   {id: '2026-12-10b', date: '10 декабря', items: ['Удаление лекарства только через подтверждение', 'Жест «назад» закрывает окно, поиск и фильтр, а не всё приложение', 'Внизу списка видна версия приложения']},
   {id: '2026-12-10a', date: '10 декабря', items: ['Настоящее приложение для Android, без адресной строки', 'Убраны «Купить», «Ещё», экспорт и лишние кнопки', 'Вместо почты видно, кто менял: Евгений или Марина']}
