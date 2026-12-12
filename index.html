@@ -115,6 +115,15 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .tabs{display:flex;gap:4px;margin-top:14px;background:rgba(0,0,0,.16);border-radius:14px;padding:4px}
 .tabs button{flex:1;border:0;background:none;color:#fff;height:40px;border-radius:10px;font-weight:600;font-size:15px}
 .tabs button.on{background:#fff;color:var(--red2)}
+.hb.who{width:auto!important;padding:0 10px 0 14px!important;justify-content:flex-start!important;font-size:16px}.hb.who svg{width:18px;height:18px;opacity:.9}
+.pop{position:absolute;z-index:40;min-width:180px;max-height:60vh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:6px}
+.pop button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;border:0;background:none;text-align:left;padding:11px 12px;border-radius:10px;font-size:15px}
+.pop button:hover{background:var(--soft)}.pop button.on{font-weight:700;color:var(--red2)}.pop button i{font-style:normal;color:var(--mute);font-size:13px;font-weight:400}
+@media(prefers-reduced-motion:no-preference){.pop{animation:fd .14s ease-out}@keyframes fd{from{opacity:0;transform:translateY(-4px)}}}
+.dds{display:flex;gap:8px;padding:0;flex:1 1 auto;width:100%}
+.ddb{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:12px;height:44px;padding:0 10px 0 12px;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden}
+.ddb b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}.ddb svg{width:16px;height:16px;flex:none}.ddb.set{border-color:var(--ink)}
+.dtag{white-space:nowrap;display:inline-block;font-size:12px;color:var(--mute);background:var(--soft);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px;font-weight:500}
 .pgrp{font:700 17px/1.2 Unbounded,sans-serif;color:var(--ink);margin-top:26px}
 .sgrp{font-size:13px;color:var(--mute);margin:12px 0 6px;display:flex;justify-content:space-between;text-transform:uppercase;letter-spacing:.04em}
 .doc{flex-direction:row;align-items:center;gap:12px;cursor:pointer}
@@ -146,6 +155,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
     <svg class="cross" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#fff"/><path d="M15 8h8v7h7v8h-7v7h-8v-7H8v-8h7z" fill="#d7262e"/></svg>
     <div class="ttl"><h1>StarMed</h1><div class="sub"><i class="dot busy" id="dot"></i><span id="syncT">загрузка</span></div></div>
     <div class="hbs">
+      <button class="hb who" id="who" hidden><span id="whoT"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
       <button class="hb add" id="add2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lb">Добавить</span></button>
     </div>
   </div>
@@ -214,6 +224,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <div class="acts"><button type="button" class="btn pri" id="nok">Отлично</button></div>
 </div></div>
 
+<div class="pop" id="pop" hidden></div>
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">Вернуть</button></div>
 
 <script>
@@ -401,6 +412,7 @@ function render() {
   $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === ui.view));
   $('q').placeholder = dv ? 'Поиск по документам' : qPh;
   $('addT').textContent = dv ? 'Сканировать' : 'Добавить'; $('add2').hidden = dv;
+  $('who').hidden = !dv || !API_URL; if (dv) $('whoT').textContent = curPerson();
   $('main').innerHTML = dv ? docsHtml() : kit();
   $('mode').innerHTML = API_URL ? (S.user ? '<button class="lo" id="logout">Выйти из аккаунта</button>' + (NATIVE ? `<br>версия ${esc(WEB_VERSION)}` : '') : '') : 'Локальный режим: данные хранятся только на этом устройстве.';
   $('qc').hidden = !ui.q;
@@ -575,17 +587,48 @@ const SPEC_NAMES = [...SPECS.map(x => x[0]), 'Другое'];
 const autoSpec = (title, text) => { for (const src of [title, text]) { const t = norm(src); if (!t) continue; const f = SPECS.find(([, r]) => r.test(t)); if (f) return f[0]; } return 'Другое'; };
 const specOf = d => SPEC_NAMES.includes(d.spec) ? d.spec : autoSpec(d.title, d.notes);
 const yearOf = d => (d.date || '').slice(0, 4);
+const thisYear = () => todayStr().slice(0, 4);
+const curPerson = () => PEOPLE.includes(ui.dperson) ? ui.dperson : myPerson();
+if (ui.dyear === undefined) ui.dyear = thisYear();
+const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 function docChips() {
-  const all = S.docs || [];
-  const n = f => all.filter(f).length;
-  const specs = SPEC_NAMES.filter(x => n(d => specOf(d) === x));
-  const years = [...new Set(all.map(yearOf).filter(Boolean))].sort().reverse();
-  if (ui.dspec && !specs.includes(ui.dspec)) ui.dspec = '';
-  if (ui.dyear && !years.includes(ui.dyear)) ui.dyear = '';
-  $('quick').innerHTML = [['', 'Все направления', all.length], ...specs.map(x => [x, x, n(d => specOf(d) === x)])].map(([k, l, c]) => `<button class="chip q${ui.dspec === k && k ? ' on' : ''}${!k && !ui.dspec ? ' on' : ''}" data-ds="${esc(k)}">${esc(l)}<i>${c}</i></button>`).join('');
-  $('chips').innerHTML = years.length > 1 ? [['', 'Все годы'], ...years.map(y => [y, y])].map(([k, l]) => `<button class="chip${ui.dyear === k ? ' on' : ''}" data-dy="${k}">${l}</button>`).join('') : '';
-  $('quick').hidden = !all.length; $('chips').hidden = years.length < 2;
+  const spec = ui.dspec || '', year = ui.dyear || '';
+  $('quick').innerHTML = `<div class="dds"><button class="ddb${spec ? ' set' : ''}" data-dd="spec"><b>${esc(spec || 'Все направления')}</b>${CHEV}</button>` +
+    `<button class="ddb${year ? ' set' : ''}" data-dd="year"><b>${esc(year ? year + ' год' : 'Все годы')}</b>${CHEV}</button></div>`;
+  $('chips').innerHTML = ''; $('quick').hidden = !API_URL; $('chips').hidden = true;
 }
+/* Аккуратное выпадающее меню под кнопкой. */
+let popPick = null;
+function openPop(anchor, items, cur, pick) {
+  const m = $('pop'), r = anchor.getBoundingClientRect();
+  m.innerHTML = items.map(([v, l, c]) => `<button data-pv="${esc(v)}" class="${v === cur ? 'on' : ''}"><span>${esc(l)}</span>${c !== undefined ? `<i>${c}</i>` : ''}</button>`).join('');
+  m.hidden = false; popPick = pick;
+  const w = Math.max(r.width, 200), left = Math.min(r.left + scrollX, scrollX + innerWidth - w - 8);
+  m.style.minWidth = w + 'px'; m.style.left = Math.max(8, left) + 'px'; m.style.top = (r.bottom + scrollY + 6) + 'px';
+}
+const closePop = () => { $('pop').hidden = true; popPick = null; };
+$('pop').addEventListener('click', e => { const b = e.target.closest('[data-pv]'); if (!b) return; const f = popPick; closePop(); if (f) f(b.dataset.pv); });
+document.addEventListener('click', e => { if (!$('pop').hidden && !e.target.closest('#pop') && !e.target.closest('[data-dd]') && !e.target.closest('#who')) closePop(); }, true);
+addEventListener('scroll', () => { if (!$('pop').hidden) closePop(); }, {passive: true});
+$('who').addEventListener('click', e => {
+  if (!$('pop').hidden) return closePop();
+  const all = S.docs || [];
+  openPop($('who'), PEOPLE.map(p => [p, p, all.filter(d => d.person === p).length]), curPerson(), v => { ui.dperson = v; scrollTo(0, 0); render(); });
+});
+$('quick').addEventListener('click', e => {
+  const b = e.target.closest('[data-dd]'); if (!b) return;
+  if (!$('pop').hidden) return closePop();
+  const mine = (S.docs || []).filter(d => d.person === curPerson());
+  if (b.dataset.dd === 'spec') {
+    const L = ui.dyear ? mine.filter(d => yearOf(d) === ui.dyear) : mine;
+    const items = [['', 'Все направления', L.length], ...SPEC_NAMES.map(x => [x, x, L.filter(d => specOf(d) === x).length]).filter(x => x[2] || x[0] === ui.dspec)];
+    openPop(b, items, ui.dspec || '', v => { ui.dspec = v; render(); });
+  } else {
+    const L = ui.dspec ? mine.filter(d => specOf(d) === ui.dspec) : mine;
+    const years = [...new Set([thisYear(), ...L.map(yearOf).filter(Boolean)])].sort().reverse();
+    openPop(b, [['', 'Все годы', L.length], ...years.map(y => [y, y, L.filter(d => yearOf(d) === y).length])], ui.dyear || '', v => { ui.dyear = v; render(); });
+  }
+});
 I.scan = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>';
 
 function docsHtml() {
@@ -593,26 +636,18 @@ function docsHtml() {
   const all = S.docs, words = norm(ui.q).split(/\s+/).filter(Boolean);
   const btn = `<button class="btn pri scanbig" id="scan">${I.scan}${SCAN ? 'Сканировать анализ' : 'Добавить файл'}</button>`;
   if (!all) return btn + '<div class="empty"><span class="spin"></span>Загружаю документы…</div>';
-  const filt = words.length || ui.dspec || ui.dyear;
-  const L = all.filter(d => (!ui.dspec || specOf(d) === ui.dspec) && (!ui.dyear || yearOf(d) === ui.dyear) &&
-    words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, d.person, specOf(d), fmtD(d.date)].join(' ')).includes(w)));
-  const me = myPerson();
-  const out = [me, ...PEOPLE.filter(p => p !== me)].map(p => {
-    const D = L.filter(d => d.person === p).sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
-    if (filt && !D.length) return '';
-    let body = '<p class="shown">Пока нет документов.</p>';
-    if (D.length) {
-      const g = {}; D.forEach(d => (g[specOf(d)] ||= []).push(d));
-      const keys = SPEC_NAMES.filter(k => g[k]);
-      body = keys.map(k => (keys.length > 1 || !ui.dspec ? `<div class="sgrp"><span>${esc(k)}</span><span>${g[k].length}</span></div>` : '') + `<div class="grid">${g[k].map(docCard).join('')}</div>`).join('');
-    }
-    return `<div class="grp pgrp"><span>${esc(p)}</span><span>${D.length}</span></div>` + body;
-  }).join('');
-  return btn + (out || '<div class="empty">Ничего не нашлось.</div>');
+  const p = curPerson(), mine = all.filter(d => d.person === p);
+  const L = mine.filter(d => (!ui.dspec || specOf(d) === ui.dspec) && (!ui.dyear || yearOf(d) === ui.dyear) &&
+    words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, specOf(d), fmtD(d.date)].join(' ')).includes(w)))
+    .sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
+  if (L.length) return btn + `<div class="grid">${L.map(docCard).join('')}</div>`;
+  if (!mine.length) return btn + `<div class="empty">У ${p === 'Евгений' ? 'Евгения' : p === 'Марина' ? 'Марины' : 'Даниила'} пока нет документов.<br>Нажмите «Сканировать».</div>`;
+  const more = ui.dyear ? ` <button class="lo" id="allyears">Показать все годы</button>` : '';
+  return btn + `<div class="empty">${ui.dyear && !words.length && !ui.dspec ? `За ${ui.dyear} год документов нет.` : 'Ничего не нашлось.'}${more}</div>`;
 }
 function docCard(d) {
   const sub = [fmtD(d.date), d.clinic, d.doctor].filter(Boolean).join(' · ');
-  return `<article class="card doc" data-o="${esc(d.id)}"><div class="dic">${dIcon(d.title)}</div><div class="t"><div class="nm">${esc(d.title)}</div>${sub ? `<div class="ps">${esc(sub)}</div>` : ''}${d.notes ? `<div class="nt">${esc(d.notes)}</div>` : ''}</div></article>`;
+  return `<article class="card doc" data-o="${esc(d.id)}"><div class="dic">${dIcon(d.title)}</div><div class="t"><div class="nm">${esc(d.title)}${ui.dspec ? '' : `<span class="dtag">${esc(specOf(d))}</span>`}</div>${sub ? `<div class="ps">${esc(sub)}</div>` : ''}${d.notes ? `<div class="nt">${esc(d.notes)}</div>` : ''}</div></article>`;
 }
 let docsLoading = false;
 async function loadDocs() {
@@ -665,7 +700,7 @@ $('pick').addEventListener('change', async e => {
 /* ---- черновик нового документа и форма ---- */
 let draft = null;
 function newDraft() {
-  const d = {id: '', isNew: true, uploading: true, person: myPerson(), title: '', date: todayStr(), clinic: '', doctor: '', notes: '', text: '', touched: {}};
+  const d = {id: '', isNew: true, uploading: true, person: curPerson(), title: '', date: todayStr(), clinic: '', doctor: '', notes: '', text: '', touched: {}};
   draft = d; openDocForm(d); setDst(d, '<span class="spin"></span>Распознаю текст…'); return d;
 }
 const setDst = (d, h) => { if (draft === d) $('d-st').innerHTML = h; };
@@ -802,6 +837,7 @@ async function saveNew(d, doc) {
     try { S = await remote('docSave', {doc, data: f.data, mime: f.mime}); ls.set('apteka-cache', S); ui.err = ''; }
     finally { ui.pending--; }
     if (draft === d) { draft = null; $('sveil').classList.remove('open'); syncBack(); }
+    ui.dperson = doc.person; if (ui.dyear && doc.date.slice(0, 4) !== ui.dyear) ui.dyear = doc.date.slice(0, 4);
     toast(`«${doc.title}» сохранён в папку ${doc.person}`); render();
   } catch (e) {
     setDst(d, 'Не сохранилось: ' + esc(navigator.onLine ? e.message : 'нет интернета') + '. Нажмите «Сохранить» ещё раз.');
@@ -841,14 +877,13 @@ $('tabs').addEventListener('click', e => {
 });
 $('main').addEventListener('click', e => {
   if (e.target.closest('#scan')) return startScan();
+  if (e.target.closest('#allyears')) { ui.dyear = ''; return render(); }
   const o = e.target.closest('[data-o]'); if (o) openDoc(o.dataset.o);
 });
 $('d-person').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && draft) { draft.person = b.dataset.p; draft.touched.person = true; dSegs(); } });
 for (const k of DF) $('d-' + k).addEventListener('input', () => { if (draft) draft.touched[k] = true; });
 $('d-title').addEventListener('input', () => { if (draft && !draft.touched.spec) $('d-spec').value = autoSpec($('d-title').value, draft.text); });
 $('d-spec').addEventListener('change', () => { if (draft) draft.touched.spec = true; });
-$('quick').addEventListener('click', e => { const b = e.target.closest('[data-ds]'); if (!b) return; ui.dspec = ui.dspec === b.dataset.ds ? '' : b.dataset.ds; render(); });
-$('chips').addEventListener('click', e => { const b = e.target.closest('[data-dy]'); if (!b) return; ui.dyear = ui.dyear === b.dataset.dy ? '' : b.dataset.dy; render(); });
 $('dform').addEventListener('submit', docSubmit);
 $('d-cancel').addEventListener('click', closeAll);
 $('x-open').addEventListener('click', () => docFile(ui.docId, false));
@@ -868,6 +903,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-12c', date: '12 декабря', items: ['«Анализы» стали проще: вверху справа выбирается человек (по умолчанию вы сами), ниже фильтры «Направление» и «Год», а под ними один список документов']},
   {id: '2026-12-12b', date: '12 декабря', items: ['Новый раздел «Анализы»: сканируйте анализы, УЗИ и выписки камерой телефона', 'Приложение само распознаёт текст и подсказывает, чей это документ, что это и какого числа', 'Документы Евгения, Марины и Даниила хранятся в общей папке StarMed на Google Диске', 'Скан можно открыть в полном качестве или отправить в мессенджер кнопкой «Поделиться»', 'Первой страницей в PDF идёт чистая распечатка распознанного текста, за ней сам скан', 'Документы разложены по направлениям (урология, кардиология, общие анализы…) и годам, направление ставится само и меняется при сохранении']},
   {id: '2026-12-12', date: '12 декабря', items: ['Приложение теперь называется StarMed', 'После каждого обновления показывается, что нового']},
   {id: '2026-12-10b', date: '10 декабря', items: ['Удаление лекарства только через подтверждение', 'Жест «назад» закрывает окно, поиск и фильтр, а не всё приложение', 'Внизу списка видна версия приложения']},
