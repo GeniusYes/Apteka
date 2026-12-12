@@ -30,6 +30,8 @@ button{cursor:pointer}
 .ttl{flex:1;min-width:150px}
 h1{font:700 clamp(22px,4vw,30px)/1.05 Unbounded,sans-serif;letter-spacing:-.02em;margin:0}
 .sub{font-size:13px;opacity:.9;margin-top:4px;display:flex;align-items:center;gap:6px}
+.ttl h1{display:flex;align-items:center;gap:8px}.ttl h1 .dot{width:10px;height:10px;cursor:pointer}
+.hb.who.static{pointer-events:none}.hb.who svg{transition:width .15s,opacity .15s,transform .2s}.hb.who.static svg{width:0;opacity:0}
 .dot{width:8px;height:8px;border-radius:50%;background:#7dffb0;flex:none}.dot.busy{background:#ffd36b}.dot.err{background:#fff;box-shadow:0 0 0 2px #ffd36b}
 .hb{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
 .hb svg{width:20px;height:20px;flex:none}
@@ -85,7 +87,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .btn.pri{background:var(--red);border-color:var(--red);color:#fff}
 .btn.del{color:var(--red2);background:none}
 .veil{position:fixed;inset:0;z-index:20;background:rgba(10,10,14,.45);display:none;align-items:flex-end;justify-content:center}
-.veil.open{display:flex}
+.veil.open{display:flex}#dveil{z-index:25}
 .sheet{background:var(--bg);width:100%;max-width:600px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
 @media(min-width:700px){.veil{align-items:center}.sheet{border-radius:22px;padding:22px}}
 .sheet h2{font:700 20px/1.15 Unbounded,sans-serif;margin:4px 0 14px}
@@ -163,7 +165,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 <header class="lid"><div class="wrap">
   <div class="top">
     <svg class="cross" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#fff"/><path d="M15 8h8v7h7v8h-7v7h-8v-7H8v-8h7z" fill="#d7262e"/></svg>
-    <div class="ttl"><h1>StarMed</h1><div class="sub"><i class="dot busy" id="dot"></i><span id="syncT">загрузка</span></div></div>
+    <div class="ttl"><h1>StarMed <i class="dot busy" id="dot" role="button" aria-label="Синхронизация"></i></h1><span id="syncT" hidden></span></div>
     <div class="hbs">
       <button class="hb who" id="who" hidden><span id="whoT"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
       <button class="hb add" id="add2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lb">Добавить</span></button>
@@ -339,7 +341,7 @@ const api = (a, p) => API_URL ? remote(a, p || {}) : local(a, p || {});
 let S = ls.get('apteka-cache') || {user: '', items: [], log: []};
 const ui = {view: 'kit', q: '', cat: '', stock: '', quick: '', editing: null, fstock: 'Много', pending: 0, synced: '', err: '', undo: null};
 Object.assign(ui, ls.get('apteka-ui') || {});
-ui.view = 'kit'; ui.pending = 0; ui.editing = null; ui.undo = null; ui.err = ''; ui.q = '';
+ui.view = 'kit'; ui.stock = ''; ui.pending = 0; ui.editing = null; ui.undo = null; ui.err = ''; ui.q = '';
 const keepUi = () => ls.set('apteka-ui', {view: ui.view, cat: ui.cat, stock: ui.stock, quick: ui.quick});
 
 const expInfo = e => {
@@ -357,6 +359,7 @@ const who = e => { e = String(e || '').toLowerCase(); if (NAMES[e]) return NAMES
 const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е');
 
 /* ======== отрисовка ======== */
+$('dot').addEventListener('click', () => toast(ui.pending ? 'Сохраняю изменения…' : ui.err ? 'Синхронизация: ' + ui.err : 'Всё синхронизировано' + (ui.synced ? ', последний раз в ' + ui.synced : '')));
 function setSync() {
   $('dot').className = 'dot' + (ui.pending ? ' busy' : ui.err ? ' err' : '');
   $('syncT').textContent = ui.pending ? 'сохраняю…' : ui.err ? ui.err : (S.user ? who(S.user) : '');
@@ -419,12 +422,13 @@ function kit() {
 function render() {
   const dv = ui.view === 'docs';
   tiles(); if (dv) docChips(); else chips(); setSync();
-  $('tiles').hidden = dv;
+  $('tiles').hidden = true;
   $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === ui.view));
-  $('q').placeholder = dv ? 'Поиск по документам' : qPh;
+  $('q').placeholder = dv ? 'Поиск по документам' : kitPh();
   $('addT').textContent = dv ? 'Сканировать' : 'Добавить'; $('add2').hidden = dv;
-  document.querySelector('.top').classList.toggle('dv', dv);
-  $('who').hidden = !dv || !API_URL; if (dv) $('whoT').textContent = curPerson();
+  document.querySelector('.top').classList.add('dv');
+  $('who').hidden = !API_URL || !S.user; $('who').classList.toggle('static', !dv);
+  $('whoT').textContent = dv ? curPerson() : myPerson();
   $('main').innerHTML = dv ? docsHtml() : kit();
   $('mode').innerHTML = API_URL ? (S.user ? '<button class="lo" id="logout">Выйти из аккаунта</button>' + (NATIVE ? `<br>версия ${esc(WEB_VERSION)}` : '') : '') : 'Локальный режим: данные хранятся только на этом устройстве.';
   $('qc').hidden = !ui.q;
@@ -502,7 +506,7 @@ function submit(e) {
 }
 function askDel(id) {
   const x = S.items.find(x => x.id === id); if (!x) return;
-  ui.delId = id; ui.delDoc = null; $('dH').textContent = 'Удалить препарат?'; $('dok').textContent = 'Удалить'; $('dname').textContent = `«${x.name}» пропадёт из аптечки у всех.`;
+  ui.delId = id; ui.delDoc = null; $('dH').textContent = 'Удалить препарат?'; $('dok').textContent = 'Удалить'; $('dcancel').textContent = 'Не удалять'; ui.confirmFn = null; $('dname').textContent = `«${x.name}» пропадёт из аптечки у всех.`;
   $('dveil').classList.add('open'); syncBack();
 }
 function del(id) {
@@ -550,8 +554,11 @@ $('f-stock').addEventListener('click', e => { const b = e.target.closest('button
 $('form').addEventListener('submit', submit);
 $('f-cancel').addEventListener('click', closeAll);
 $('f-del').addEventListener('click', () => askDel(ui.editing));
-$('dok').addEventListener('click', () => ui.delDoc ? docDel(ui.delDoc) : del(ui.delId));
-$('dcancel').addEventListener('click', () => { $('dveil').classList.remove('open'); syncBack(); });
+$('dok').addEventListener('click', () => {
+  if (ui.confirmFn) { const f = ui.confirmFn; ui.confirmFn = null; $('dveil').classList.remove('open'); syncBack(); return f(); }
+  ui.delDoc ? docDel(ui.delDoc) : del(ui.delId);
+});
+$('dcancel').addEventListener('click', () => { ui.confirmFn = null; $('dveil').classList.remove('open'); syncBack(); });
 document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v) closeAll(); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); } });
 $('toastB').addEventListener('click', undo);
@@ -564,7 +571,8 @@ setInterval(() => { if (!document.hidden && booted) refresh(); }, 45000);
    Сканер, Gemini Nano и «Открыть / Поделиться» дают нативный плагин StarScan (есть в APK с 2.0.14).
    Текст распознаёт сервер (бесплатное распознавание Google Диска), поля заполняются по правилам ниже,
    а если на телефоне есть Gemini Nano, он уточняет их. Всё можно поправить руками. */
-const qPh = $('q').placeholder;
+const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? few : many; };
+const kitPh = () => { const n = S.items.length; return n ? `Поиск по списку из ${n} ${plural(n, 'лекарства', 'лекарств', 'лекарств')}` : 'Поиск по названию, веществу и симптомам'; };
 // \b в JavaScript не понимает кириллицу: заменяем на границу слова с русскими буквами.
 const WB = '(?:(?<![а-яёa-z0-9])(?=[а-яёa-z0-9])|(?<=[а-яёa-z0-9])(?![а-яёa-z0-9]))';
 const cyr = r => new RegExp(r.source.split('\\b').join(WB), r.flags);
@@ -623,6 +631,7 @@ $('pop').addEventListener('click', e => { const b = e.target.closest('[data-pv]'
 document.addEventListener('click', e => { if (!$('pop').hidden && !e.target.closest('#pop') && !e.target.closest('[data-dd]') && !e.target.closest('#who')) closePop(); }, true);
 addEventListener('scroll', () => { if (!$('pop').hidden) closePop(); }, {passive: true});
 $('who').addEventListener('click', e => {
+  if (ui.view !== 'docs') return;
   if (!$('pop').hidden) return closePop();
   const all = S.docs || [];
   openPop($('who'), PEOPLE.map(p => [p, p, all.filter(d => d.person === p).length]), curPerson(), v => { ui.dperson = v; scrollTo(0, 0); render(); });
@@ -818,6 +827,12 @@ async function docSubmit(e) {
   const doc = {id: d.id, person: d.person, title: d.title, spec: $('d-spec').value, date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes};
   if (d.isNew && d.src) return saveNew(d, doc);
   if (!d.id) return toast('Скан не загрузился. Закройте окно и попробуйте ещё раз.');
+  if (!d.confirmed) {
+    ui.delDoc = null; ui.confirmFn = () => { d.confirmed = true; docSubmit(e); };
+    $('dH').textContent = 'Сохранить изменения?'; $('dok').textContent = 'Сохранить'; $('dcancel').textContent = 'Не сохранять';
+    $('dname').textContent = `«${doc.title}», ${doc.person}, ${fmtD(doc.date)}. Файл на Диске получит новое имя.`;
+    $('dveil').classList.add('open'); syncBack(); return;
+  }
   draft = null; $('sveil').classList.remove('open'); syncBack();
   const L = (S.docs || []).filter(x => x.id !== doc.id); L.push({...doc, name: doc.date + ' ' + doc.title}); S.docs = L; render();
   run('docSave', {doc});
@@ -914,7 +929,7 @@ $('x-edit').addEventListener('click', () => {
 $('x-del').addEventListener('click', () => {
   const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
   $('xveil').classList.remove('open'); ui.delDoc = d.id;
-  $('dH').textContent = 'Удалить документ?'; $('dok').textContent = 'Удалить';
+  $('dH').textContent = 'Удалить документ?'; $('dok').textContent = 'Удалить'; $('dcancel').textContent = 'Не удалять'; ui.confirmFn = null;
   $('dname').textContent = `«${d.title}» (${d.person}, ${fmtD(d.date)}) пропадёт у всех. Файл попадёт в корзину Google Диска и будет храниться там 30 дней.`;
   $('dveil').classList.add('open'); syncBack();
 });
@@ -977,6 +992,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-12g', date: '12 декабря', items: ['Новая шапка: StarMed по центру значка, рядом точка синхронизации (нажмите, чтобы узнать статус), справа ваше имя', 'Изменения документа сохраняются только после подтверждения', 'В «Аптечке» убраны плитки с цифрами, шапка одинаковая в обоих разделах', 'В поиске аптечки написано, сколько всего лекарств']},
   {id: '2026-12-12f', date: '12 декабря', items: ['Переключение разделов стало быстрым и чётким, кнопка «Добавить / Сканировать» больше не дёргается', 'Список анализов компактный: каждый документ в одну строку — значок, название, дата и где сделано; врач и подробности по нажатию', 'Короткие названия: ОАК, ОАМ']},
   {id: '2026-12-12e', date: '12 декабря', items: ['Свайп между «Аптечкой» и «Анализами» теперь с анимацией: страница едет за пальцем', 'Имя в «Анализах» стоит в одной строке с логотипом']},
   {id: '2026-12-12d', date: '12 декабря', items: ['Свайп влево и вправо переключает «Аптечку» и «Анализы»', 'Потяните список вниз, чтобы обновить данные', 'Имя в «Анализах» теперь в стиле логотипа, фильтр года слева, направления справа']},
