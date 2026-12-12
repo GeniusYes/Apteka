@@ -78,7 +78,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .cat{font-size:12px;color:var(--mute);background:var(--soft);border-radius:6px;padding:2px 7px;align-self:flex-start;margin-bottom:4px}
 .empty{text-align:center;color:var(--mute);padding:48px 16px}
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--red);color:#fff;border:0;border-radius:18px;height:56px;padding:0 20px 0 16px;font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(215,38,46,.35)}
-.fab svg{width:22px;height:22px}
+.fab svg{width:22px;height:22px}#add{transition:opacity .15s,transform .15s}.fab.f2{width:184px;justify-content:flex-start;white-space:nowrap;opacity:0;pointer-events:none;transform:translateY(0) scale(.9);transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.3,1.2)}body.fab2on #add{opacity:0;pointer-events:none;transform:scale(.9)}body.fab2on #fabScan{opacity:1;pointer-events:auto;transform:translateY(-66px)}body.fab2on #fabFile{opacity:1;pointer-events:auto;transform:none}
 .panel{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:6px 16px;max-width:760px}
 .li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
 .li:last-child{border-bottom:0}
@@ -181,6 +181,8 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 </div></div>
 <main><div class="wrap" id="main"></div><p class="mode" id="mode"></p></main>
 <button class="fab" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="addT">Добавить</span></button>
+<button class="fab f2" id="fabScan"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/></svg><span>Сканировать</span></button>
+<button class="fab f2" id="fabFile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span>Выбрать файл</span></button>
 <input type="file" id="pick" accept="application/pdf,image/*" hidden>
 </div>
 
@@ -425,7 +427,7 @@ function render() {
   $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === ui.view));
   pillTo(ui.view);
   $('q').placeholder = dv ? 'Поиск по документам' : kitPh();
-  $('addT').textContent = dv ? 'Сканировать' : 'Добавить'; $('add2').hidden = dv;
+  $('addT').textContent = 'Добавить'; $('add2').hidden = dv; if (!dv) fabOpen(false);
   document.querySelector('.top').classList.add('dv');
   $('who').hidden = !API_URL || !S.user; $('who').classList.toggle('static', !dv);
   $('whoT').textContent = dv ? curPerson() : myPerson();
@@ -720,6 +722,14 @@ async function shrink(blob) {
 async function startScan() {
   if (!API_URL) return toast('Анализы работают только с общей базой.');
   if (!SCAN) return $('pick').click();
+  fabOpen(true);
+}
+/* «Добавить» в анализах раскрывается в две такие же кнопки */
+function fabOpen(on) { document.body.classList.toggle('fab2on', on); }
+$('fabScan').addEventListener('click', () => { fabOpen(false); scanCam(); });
+$('fabFile').addEventListener('click', () => { fabOpen(false); $('pick').click(); });
+document.addEventListener('click', e => { if (document.body.classList.contains('fab2on') && !e.target.closest('#add,#fabScan,#fabFile')) fabOpen(false); }, true);
+async function scanCam() {
   let r;
   try { r = await SCAN.scan({pageLimit: 20}); } catch (e) { return toast(e.message || 'Сканер не запустился'); }
   if (!r || r.cancelled || !(r.pdf || (r.pages && r.pages.length))) return;
@@ -1022,6 +1032,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-13e', date: '13 декабря', items: ['В «Анализах» кнопка «Добавить» раскрывается в две: «Сканировать» и «Выбрать файл»', 'Готовый скан можно выбрать откуда угодно: из папок телефона, загрузок или Google Диска — PDF или фото; приложение распознает его и сохранит так же, как новый']},
   {id: '2026-12-13d', date: '13 декабря', items: ['После удаления документа 5 секунд можно нажать «Отменить» внизу экрана', 'Если документ удалили давно, его можно восстановить из корзины Google Диска — он сам вернётся в приложение']},
   {id: '2026-12-13c', date: '13 декабря', items: ['Плашка вкладок снова ровно по центру', 'Кнопки в карточке документа — ровная плитка 2×2']},
   {id: '2026-12-13b', date: '13 декабря', items: ['Белая плашка вкладок «Аптечка / Анализы» тянется за пальцем при свайпе и мягко перетекает на новую вкладку']},
