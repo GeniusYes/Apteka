@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "prepare-web": "rm -rf www && mkdir -p www assets && cp index.html manifest.json icon.png icon-192.png data.json www/ && cp icon.png assets/icon.png && sed -i \"s/__WEB_VERSION__/${WEB_VERSION:-dev}/; s/__WEB_TIME__/${WEB_TIME:-0}/\" www/index.html"
+    "prepare-web": "rm -rf www && mkdir -p www assets && cp index.html manifest.json icon.png icon-192.png data.json pdf-lib.min.js www/ && cp icon.png assets/icon.png && sed -i \"s/__WEB_VERSION__/${WEB_VERSION:-dev}/; s/__WEB_TIME__/${WEB_TIME:-0}/\" www/index.html"
   },
   "dependencies": {
     "@capacitor/android": "^6.0.0",

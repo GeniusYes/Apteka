@@ -112,6 +112,21 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .news h3{font:600 15px/1.2 "Golos Text",sans-serif;margin:14px 0 6px;color:var(--mute)}.news ul{margin:0;padding-left:20px}.news li{margin:4px 0}
 .mode{font-size:13px;color:var(--mute);text-align:center;padding:14px 16px 0}
 .lo{border:0;background:none;color:var(--mute);text-decoration:underline;padding:6px;font-size:13px}
+.tabs{display:flex;gap:4px;margin-top:14px;background:rgba(0,0,0,.16);border-radius:14px;padding:4px}
+.tabs button{flex:1;border:0;background:none;color:#fff;height:40px;border-radius:10px;font-weight:600;font-size:15px}
+.tabs button.on{background:#fff;color:var(--red2)}
+.pgrp{font:700 17px/1.2 Unbounded,sans-serif;color:var(--ink);margin-top:26px}
+.sgrp{font-size:13px;color:var(--mute);margin:12px 0 6px;display:flex;justify-content:space-between;text-transform:uppercase;letter-spacing:.04em}
+.doc{flex-direction:row;align-items:center;gap:12px;cursor:pointer}
+.doc .t{flex:1}
+.dic{width:46px;height:46px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:23px;flex:none}
+.scanbig{display:inline-flex;align-items:center;gap:8px;margin:10px 0 2px}.scanbig svg{width:20px;height:20px}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--red);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes sp{to{transform:rotate(360deg)}}
+.dst{font-size:14px;color:var(--mute);margin:-6px 0 12px}
+.ocr summary{font-size:13px;color:var(--mute);cursor:pointer;margin:4px 0 8px}.ocr textarea{width:100%;font:13px/1.4 "Golos Text",sans-serif;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px;margin:0 0 12px;resize:vertical}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 16px}.dl dt{color:var(--mute)}.dl dd{margin:0;overflow-wrap:anywhere}
+.acts .btn{flex:1 1 auto}
+@media(max-width:700px){.scanbig{display:none}}
 @media(max-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile.rxt{display:none}.hb .lb{display:none}.hb{width:44px;padding:0;justify-content:center}.hb.add{display:none}}
 @media(min-width:701px){.fab{display:none}}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.4}}}
@@ -134,6 +149,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
       <button class="hb add" id="add2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lb">Добавить</span></button>
     </div>
   </div>
+  <div class="tabs" id="tabs"><button data-v="kit">Аптечка</button><button data-v="docs">Анализы</button></div>
   <div class="tiles" id="tiles"></div>
 </div></header>
 <div class="bar" id="bar"><div class="wrap">
@@ -142,7 +158,8 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <div class="chips" id="chips"></div>
 </div></div>
 <main><div class="wrap" id="main"></div><p class="mode" id="mode"></p></main>
-<button class="fab" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Добавить</button>
+<button class="fab" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="addT">Добавить</span></button>
+<input type="file" id="pick" accept="application/pdf,image/*" hidden>
 </div>
 
 <div class="veil" id="veil"><form class="sheet" id="form" autocomplete="off">
@@ -162,9 +179,33 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 </form></div>
 
 <div class="veil" id="dveil"><div class="sheet">
-  <h2>Удалить препарат?</h2>
+  <h2 id="dH">Удалить препарат?</h2>
   <p class="ps" id="dname"></p>
   <div class="acts"><button type="button" class="btn" id="dcancel">Не удалять</button><button type="button" class="btn pri" id="dok">Удалить</button></div>
+</div></div>
+
+<div class="veil" id="sveil"><form class="sheet" id="dform" autocomplete="off">
+  <h2 id="dT">Новый документ</h2>
+  <p class="dst" id="d-st"></p>
+  <div class="fld"><span>Чей документ</span><div class="seg" id="d-person"><button type="button" data-p="Евгений">Евгений</button><button type="button" data-p="Марина">Марина</button><button type="button" data-p="Даниил">Даниил</button></div></div>
+  <label class="fld"><span>Что это</span><input id="d-title" list="dtypes" placeholder="Например, УЗИ брюшной полости"><datalist id="dtypes"></datalist></label>
+  <label class="fld"><span>Направление</span><select id="d-spec"></select></label>
+  <label class="fld"><span>Дата исследования</span><input id="d-date" type="date"></label>
+  <label class="fld"><span>Клиника или лаборатория</span><input id="d-clinic"></label>
+  <label class="fld"><span>Врач</span><input id="d-doctor"></label>
+  <label class="fld"><span>Заметка</span><textarea id="d-notes" placeholder="Например, норма / повторить через полгода"></textarea></label>
+  <div id="d-ocr" hidden>
+    <label class="chk"><input type="checkbox" id="d-clean" checked> Первой страницей — чистая распечатка текста</label>
+    <details class="ocr"><summary>Распознанный текст (можно поправить)</summary><textarea id="d-text" rows="10"></textarea></details>
+  </div>
+  <div class="acts"><button type="button" class="btn" id="d-cancel">Отмена</button><button class="btn pri" type="submit" id="d-save">Сохранить</button></div>
+</form></div>
+
+<div class="veil" id="xveil"><div class="sheet">
+  <h2 id="xT"></h2>
+  <dl class="dl" id="x-dl"></dl>
+  <div class="acts"><button type="button" class="btn pri" id="x-open">Открыть</button><button type="button" class="btn" id="x-share">Поделиться</button></div>
+  <div class="acts"><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
 </div></div>
 
 <div class="veil" id="nveil"><div class="sheet">
@@ -305,6 +346,7 @@ function tiles() {
 }
 const cats = () => [...new Set(S.items.map(x => x.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
 function chips() {
+  $('quick').hidden = $('chips').hidden = false;
   const c = cats();
   if (ui.cat && !c.includes(ui.cat)) ui.cat = '';
   const Q = [['low', 'Заканчивается'], ['rx', 'Рецептурные'], ['kids', 'Для детей'], ['exp', 'Срок годности']];
@@ -353,8 +395,13 @@ function kit() {
   return head + Object.keys(g).sort((a, b) => a.localeCompare(b, 'ru')).map(k => `<div class="grp"><span>${esc(k)}</span><span>${g[k].length}</span></div><div class="grid">` + g[k].sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(x => card(x)).join('') + '</div>').join('');
 }
 function render() {
-  tiles(); chips(); setSync();
-  $('main').innerHTML = kit();
+  const dv = ui.view === 'docs';
+  tiles(); if (dv) docChips(); else chips(); setSync();
+  $('tiles').hidden = dv;
+  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === ui.view));
+  $('q').placeholder = dv ? 'Поиск по документам' : qPh;
+  $('addT').textContent = dv ? 'Сканировать' : 'Добавить'; $('add2').hidden = dv;
+  $('main').innerHTML = dv ? docsHtml() : kit();
   $('mode').innerHTML = API_URL ? (S.user ? '<button class="lo" id="logout">Выйти из аккаунта</button>' + (NATIVE ? `<br>версия ${esc(WEB_VERSION)}` : '') : '') : 'Локальный режим: данные хранятся только на этом устройстве.';
   $('qc').hidden = !ui.q;
   syncBack();
@@ -398,14 +445,14 @@ function openForm(id) {
   if (!id) setTimeout(() => $('f-name').focus(), 60);
 }
 const segs = () => $('f-stock').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === ui.fstock));
-const closeAll = () => { document.querySelectorAll('.veil').forEach(v => v.classList.remove('open')); ui.editing = null; syncBack(); };
+const closeAll = () => { if ($('sveil').classList.contains('open')) dropDraft(); document.querySelectorAll('.veil').forEach(v => v.classList.remove('open')); ui.editing = null; syncBack(); };
 
 /* ======== жест «назад» ========
    Пока открыто окно, идёт поиск или стоит фильтр, в истории лежит одна лишняя запись.
    Жест «назад» снимает её: сначала закрывается окно, потом очищается поиск, потом сбрасываются фильтры.
    Когда всё снято, следующий «назад» закрывает приложение как обычно. */
 let armed = false, skipPop = false;
-const deep = () => !!(document.querySelector('.veil.open') || ui.q || ui.cat || ui.stock || ui.quick);
+const deep = () => !!(document.querySelector('.veil.open') || ui.q || ui.cat || ui.stock || ui.quick || ui.view === 'docs');
 function syncBack() {
   if (deep() && !armed) { history.pushState({apteka: 1}, ''); armed = true; }
   else if (!deep() && armed) { armed = false; skipPop = true; history.back(); }
@@ -414,8 +461,9 @@ addEventListener('popstate', () => {
   if (skipPop) { skipPop = false; return; }
   armed = false;
   const open = [...document.querySelectorAll('.veil.open')];
-  if (open.length) { const v = open[open.length - 1]; v.classList.remove('open'); if (v.id === 'veil') ui.editing = null; }
+  if (open.length) { const v = open[open.length - 1]; v.classList.remove('open'); if (v.id === 'veil') ui.editing = null; if (v.id === 'sveil') dropDraft(); }
   else if (ui.q) { ui.q = ''; $('q').value = ''; $('q').blur(); }
+  else if (ui.view === 'docs' && !(ui.cat || ui.stock || ui.quick)) { ui.view = 'kit'; scrollTo(0, 0); }
   else { ui.cat = ''; ui.stock = ''; ui.quick = ''; keepUi(); scrollTo(0, 0); }
   render();
 });
@@ -430,7 +478,7 @@ function submit(e) {
 }
 function askDel(id) {
   const x = S.items.find(x => x.id === id); if (!x) return;
-  ui.delId = id; $('dname').textContent = `«${x.name}» пропадёт из аптечки у всех.`;
+  ui.delId = id; ui.delDoc = null; $('dH').textContent = 'Удалить препарат?'; $('dok').textContent = 'Удалить'; $('dname').textContent = `«${x.name}» пропадёт из аптечки у всех.`;
   $('dveil').classList.add('open'); syncBack();
 }
 function del(id) {
@@ -461,7 +509,7 @@ $('tiles').addEventListener('click', e => { const b = e.target.closest('.tile');
   if (k === 'rx') { ui.quick = ui.quick === 'rx' ? '' : 'rx'; ui.stock = ''; } else { ui.stock = ui.stock === k ? '' : k; ui.quick = ''; } keepUi(); render(); });
 $('quick').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; ui.quick = ui.quick === b.dataset.q ? '' : b.dataset.q; ui.stock = ''; keepUi(); render(); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; ui.cat = b.dataset.c; keepUi(); render(); });
-$('q').addEventListener('input', e => { ui.q = e.target.value; $('main').innerHTML = kit(); $('qc').hidden = !ui.q; syncBack(); });
+$('q').addEventListener('input', e => { ui.q = e.target.value; $('main').innerHTML = ui.view === 'docs' ? docsHtml() : kit(); $('qc').hidden = !ui.q; syncBack(); });
 $('qc').addEventListener('click', () => { ui.q = ''; $('q').value = ''; render(); $('q').focus(); });
 $('main').addEventListener('click', e => {
   const s = e.target.closest('[data-s]'); if (s) return cycle(s.dataset.s);
@@ -472,13 +520,13 @@ $('main').addEventListener('click', e => {
 $('mode').addEventListener('click', e => {
   if (e.target.id === 'logout') { try { google.accounts.id.disableAutoSelect(); } catch (x) {} if (NATIVE) GA().signOut().catch(() => {}); token = null; tokenExp = 0; ls.set('apteka-tok', null); ls.set('apteka-cache', null); S = {user: '', items: [], log: []}; showGate('Вы вышли. Войдите снова, когда понадобится.'); }
 });
-$('add').addEventListener('click', () => openForm(null));
+$('add').addEventListener('click', () => ui.view === 'docs' ? startScan() : openForm(null));
 $('add2').addEventListener('click', () => openForm(null));
 $('f-stock').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.fstock = b.dataset.s; segs(); } });
 $('form').addEventListener('submit', submit);
 $('f-cancel').addEventListener('click', closeAll);
 $('f-del').addEventListener('click', () => askDel(ui.editing));
-$('dok').addEventListener('click', () => del(ui.delId));
+$('dok').addEventListener('click', () => ui.delDoc ? docDel(ui.delDoc) : del(ui.delId));
 $('dcancel').addEventListener('click', () => { $('dveil').classList.remove('open'); syncBack(); });
 document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v) closeAll(); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); } });
@@ -487,9 +535,340 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && bo
 window.addEventListener('online', () => booted && refresh());
 setInterval(() => { if (!document.hidden && booted) refresh(); }, 45000);
 
+/* ======== анализы и медицинские документы ========
+   Файлы лежат на Диске Евгения в папке StarMed / Евгений, Марина, Даниил. Сервер отдаёт их список.
+   Сканер, Gemini Nano и «Открыть / Поделиться» дают нативный плагин StarScan (есть в APK с 2.0.14).
+   Текст распознаёт сервер (бесплатное распознавание Google Диска), поля заполняются по правилам ниже,
+   а если на телефоне есть Gemini Nano, он уточняет их. Всё можно поправить руками. */
+const qPh = $('q').placeholder;
+// \b в JavaScript не понимает кириллицу: заменяем на границу слова с русскими буквами.
+const WB = '(?:(?<![а-яёa-z0-9])(?=[а-яёa-z0-9])|(?<=[а-яёa-z0-9])(?![а-яёa-z0-9]))';
+const cyr = r => new RegExp(r.source.split('\\b').join(WB), r.flags);
+const PEOPLE = ['Евгений', 'Марина', 'Даниил'];
+const SCAN = NATIVE && Capacitor.isPluginAvailable && Capacitor.isPluginAvailable('StarScan') ? Capacitor.Plugins.StarScan : null;
+const DTYPES = ['Анализ крови общий', 'Биохимия крови', 'Анализ мочи общий', 'Гормоны щитовидной железы', 'Коагулограмма', 'Анализ кала', 'УЗИ брюшной полости', 'УЗИ щитовидной железы', 'УЗИ почек', 'УЗИ малого таза', 'УЗИ молочных желез', 'ЭхоКГ', 'ЭКГ', 'МРТ', 'КТ', 'Рентген', 'Флюорография', 'Выписка', 'Заключение врача', 'Справка', 'Рецепт', 'Прививки'];
+const myPerson = () => { const n = who(S.user); return PEOPLE.includes(n) ? n : PEOPLE[0]; };
+const fmtD = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
+const DICON = [[/узи|эхо|ультразв/, '🔊'], [/экг|кардио/, '❤️'], [/мрт|кт\b|рентген|флюор|томогр/, '🩻'], [/кров|биохим|гормон|коагул|ттг|антител|пцр/, '🩸'], [/моч|кал\b/, '🧪'], [/привив|вакцин/, '💉'], [/рецепт/, '💊'], [/выписк|эпикриз|заключ|консульт|справк/, '📋']];
+DICON.forEach(x => { x[0] = cyr(x[0]); });
+const dIcon = t => (DICON.find(([r]) => r.test(norm(t))) || [0, '📄'])[1];
+/* Направления (метки). Ставятся автоматически по названию и тексту, при сохранении можно поменять. */
+const SPECS = [
+  ['Урология', /почк|почек|мочев\S* пузыр|простат|мошонк|яичк|уролог|\bпса\b|\bpsa\b/],
+  ['Гинекология', /малого таза|матк|яичник|гинеколог|мазок|цитолог|беремен|\bхгч\b|кольпоскоп/],
+  ['Маммология', /молочн\S* желез|маммогр|маммолог/],
+  ['Кардиология', /\bэкг\b|эхокг|эхокардио|электрокардио|сердц|холтер|кардиолог|\bсмад\b/],
+  ['Эндокринология', /щитовид|\bттг\b|\bт[34]\b|тиреотроп|эндокрин|гликирован|инсулин|кортизол|пролактин/],
+  ['Гастроэнтерология', /брюшн\S* полост|печен|желчн|поджелуд|\bфгдс\b|гастро|колоноскоп|копрогр|анализ кала|хеликобакт/],
+  ['Неврология', /головного мозга|невролог|\bээг\b|позвоночн|\bмрт\b.*(шейн|поясни|грудн\S* отдел)/],
+  ['Пульмонология', /флюорогр|грудной клетки|органов грудн|легк|пульмонолог|спирометр/],
+  ['Травматология', /сустав|перелом|травматолог|ортопед|рентген/],
+  ['ЛОР', /\bлор\b|отоларинг|пазух|аудиогр|миндалин/],
+  ['Офтальмология', /офтальмолог|окулист|глазн|зрени|глазное дно/],
+  ['Стоматология', /стоматолог|зуб|ортопантомогр/],
+  ['Дерматология', /дерматолог|кожн|родинк|дерматоскоп/],
+  ['Прививки', /привив|вакцин/],
+  ['Общие анализы', /анализ крови|биохими|анализ мочи|коагулогр|\bоак\b|\bоам\b|гемоглобин|лейкоцит|ферритин|витамин/]
+];
+SPECS.forEach(x => { x[1] = cyr(x[1]); });
+const SPEC_NAMES = [...SPECS.map(x => x[0]), 'Другое'];
+const autoSpec = (title, text) => { for (const src of [title, text]) { const t = norm(src); if (!t) continue; const f = SPECS.find(([, r]) => r.test(t)); if (f) return f[0]; } return 'Другое'; };
+const specOf = d => SPEC_NAMES.includes(d.spec) ? d.spec : autoSpec(d.title, d.notes);
+const yearOf = d => (d.date || '').slice(0, 4);
+function docChips() {
+  const all = S.docs || [];
+  const n = f => all.filter(f).length;
+  const specs = SPEC_NAMES.filter(x => n(d => specOf(d) === x));
+  const years = [...new Set(all.map(yearOf).filter(Boolean))].sort().reverse();
+  if (ui.dspec && !specs.includes(ui.dspec)) ui.dspec = '';
+  if (ui.dyear && !years.includes(ui.dyear)) ui.dyear = '';
+  $('quick').innerHTML = [['', 'Все направления', all.length], ...specs.map(x => [x, x, n(d => specOf(d) === x)])].map(([k, l, c]) => `<button class="chip q${ui.dspec === k && k ? ' on' : ''}${!k && !ui.dspec ? ' on' : ''}" data-ds="${esc(k)}">${esc(l)}<i>${c}</i></button>`).join('');
+  $('chips').innerHTML = years.length > 1 ? [['', 'Все годы'], ...years.map(y => [y, y])].map(([k, l]) => `<button class="chip${ui.dyear === k ? ' on' : ''}" data-dy="${k}">${l}</button>`).join('') : '';
+  $('quick').hidden = !all.length; $('chips').hidden = years.length < 2;
+}
+I.scan = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>';
+
+function docsHtml() {
+  if (!API_URL) return '<div class="empty">Анализы работают только с общей базой на Google Диске.</div>';
+  const all = S.docs, words = norm(ui.q).split(/\s+/).filter(Boolean);
+  const btn = `<button class="btn pri scanbig" id="scan">${I.scan}${SCAN ? 'Сканировать анализ' : 'Добавить файл'}</button>`;
+  if (!all) return btn + '<div class="empty"><span class="spin"></span>Загружаю документы…</div>';
+  const filt = words.length || ui.dspec || ui.dyear;
+  const L = all.filter(d => (!ui.dspec || specOf(d) === ui.dspec) && (!ui.dyear || yearOf(d) === ui.dyear) &&
+    words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, d.person, specOf(d), fmtD(d.date)].join(' ')).includes(w)));
+  const me = myPerson();
+  const out = [me, ...PEOPLE.filter(p => p !== me)].map(p => {
+    const D = L.filter(d => d.person === p).sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
+    if (filt && !D.length) return '';
+    let body = '<p class="shown">Пока нет документов.</p>';
+    if (D.length) {
+      const g = {}; D.forEach(d => (g[specOf(d)] ||= []).push(d));
+      const keys = SPEC_NAMES.filter(k => g[k]);
+      body = keys.map(k => (keys.length > 1 || !ui.dspec ? `<div class="sgrp"><span>${esc(k)}</span><span>${g[k].length}</span></div>` : '') + `<div class="grid">${g[k].map(docCard).join('')}</div>`).join('');
+    }
+    return `<div class="grp pgrp"><span>${esc(p)}</span><span>${D.length}</span></div>` + body;
+  }).join('');
+  return btn + (out || '<div class="empty">Ничего не нашлось.</div>');
+}
+function docCard(d) {
+  const sub = [fmtD(d.date), d.clinic, d.doctor].filter(Boolean).join(' · ');
+  return `<article class="card doc" data-o="${esc(d.id)}"><div class="dic">${dIcon(d.title)}</div><div class="t"><div class="nm">${esc(d.title)}</div>${sub ? `<div class="ps">${esc(sub)}</div>` : ''}${d.notes ? `<div class="nt">${esc(d.notes)}</div>` : ''}</div></article>`;
+}
+let docsLoading = false;
+async function loadDocs() {
+  if (!API_URL || docsLoading) return; docsLoading = true;
+  try { const r = await remote('docs', {fresh: true}); S.docs = r.docs; ls.set('apteka-cache', S); }
+  catch (e) { if (!S.docs) S.docs = []; toast('Не удалось загрузить документы: ' + e.message); }
+  docsLoading = false; if (ui.view === 'docs' && !document.querySelector('.veil.open')) $('main').innerHTML = docsHtml();
+}
+
+/* ---- файлы ---- */
+const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+const fromB64 = (data, mime) => { const s = atob(data), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], {type: mime}); };
+const nativeBlob = async path => (await fetch(Capacitor.convertFileSrc(path))).blob();
+// Уменьшенная копия страницы для распознавания текста (полный скан сохраняется как есть).
+async function shrink(blob) {
+  const img = await createImageBitmap(blob), k = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+  return {data: await b64(out), mime: 'image/jpeg'};
+}
+
+async function startScan() {
+  if (!API_URL) return toast('Анализы работают только с общей базой.');
+  if (!SCAN) return $('pick').click();
+  let r;
+  try { r = await SCAN.scan({pageLimit: 20}); } catch (e) { return toast(e.message || 'Сканер не запустился'); }
+  if (!r || r.cancelled || !(r.pdf || (r.pages && r.pages.length))) return;
+  const d = newDraft();
+  try {
+    d.src = await nativeBlob(r.pdf || r.pages[0]); d.srcMime = r.pdf ? 'application/pdf' : 'image/jpeg';
+    const ocr = [];
+    for (const pg of (r.pages || []).slice(0, 3)) ocr.push(await shrink(await nativeBlob(pg)));
+    upload(d, {ocr});
+  } catch (e) { draftErr(d, e); }
+}
+$('pick').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (f.size > 25e6) return toast('Файл больше 25 МБ, такой не загрузится.');
+  const d = newDraft();
+  try {
+    const pdf = f.type === 'application/pdf';
+    d.src = f; d.srcMime = f.type || 'application/pdf';
+    let ocr = [];
+    if (pdf) { if (f.size < 8e6) ocr = [{data: await b64(f), mime: f.type}]; } else ocr = [await shrink(f).catch(async () => ({data: await b64(f), mime: f.type}))];
+    upload(d, {ocr});
+  } catch (x) { draftErr(d, x); }
+});
+
+/* ---- черновик нового документа и форма ---- */
+let draft = null;
+function newDraft() {
+  const d = {id: '', isNew: true, uploading: true, person: myPerson(), title: '', date: todayStr(), clinic: '', doctor: '', notes: '', text: '', touched: {}};
+  draft = d; openDocForm(d); setDst(d, '<span class="spin"></span>Распознаю текст…'); return d;
+}
+const setDst = (d, h) => { if (draft === d) $('d-st').innerHTML = h; };
+function draftErr(d, e) { d.uploading = false; setDst(d, 'Не загрузилось: ' + esc(navigator.onLine ? e.message : 'нет интернета') + '. Закройте окно и попробуйте ещё раз.'); }
+function dropDraft() {
+  const d = draft; draft = null;
+  if (d && d.isNew && d.id) remote('docDiscard', {id: d.id}).catch(() => {});
+}
+const DF = ['title', 'date', 'clinic', 'doctor', 'notes'];
+function openDocForm(d) {
+  $('dT').textContent = d.isNew ? 'Новый документ' : 'Изменить документ';
+  $('d-st').innerHTML = d.isNew ? '' : esc(d.name || '');
+  for (const k of DF) $('d-' + k).value = d[k] || '';
+  $('dtypes').innerHTML = DTYPES.map(x => `<option value="${esc(x)}">`).join('');
+  $('d-spec').innerHTML = SPEC_NAMES.map(x => `<option>${esc(x)}</option>`).join('');
+  $('d-spec').value = d.isNew ? (ui.dspec || 'Другое') : specOf(d);
+  $('d-ocr').hidden = true; $('d-save').disabled = false; dSegs();
+  $('sveil').classList.add('open'); syncBack();
+}
+const dSegs = () => $('d-person').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft && b.dataset.p === draft.person));
+function fill(d, g) {
+  if (!g || draft !== d) return 0; let n = 0;
+  if (g.person && PEOPLE.includes(g.person) && !d.touched.person) { d.person = g.person; n++; }
+  for (const k of ['title', 'date', 'clinic', 'doctor']) if (g[k] && !d.touched[k]) { d[k] = g[k]; $('d-' + k).value = g[k]; n++; }
+  if (!d.touched.spec) $('d-spec').value = autoSpec($('d-title').value, d.text);
+  dSegs(); return n;
+}
+async function upload(d, payload) {
+  let r = {text: ''};
+  if ((payload.ocr || []).length) { try { r = await remote('docOcr', payload); } catch (e) { r = {text: '', ocrError: e.message}; } }
+  if (draft !== d) return;
+  d.uploading = false; d.text = r.text || '';
+  const has = d.text.replace(/\s/g, '').length > 20;
+  $('d-text').value = d.text; $('d-ocr').hidden = !has; $('d-clean').checked = has && d.srcMime === 'application/pdf' || has && /^image\/(jpeg|png)$/.test(d.srcMime);
+  fill(d, guessDoc(d.text));
+  if (!has) return setDst(d, 'Текст не распознался' + (r.ocrError ? ' (' + esc(r.ocrError.slice(0, 80)) + ')' : '') + ', заполните поля сами.');
+  setDst(d, 'Поля заполнены по ключевым словам, проверьте их.' + (SCAN ? ' <span class="spin"></span>Уточняю с Gemini Nano…' : ''));
+  if (!SCAN) return;
+  const n = await nanoGuess(d.text);
+  if (draft !== d) return;
+  if (n) { fill(d, n); setDst(d, 'Поля заполнил Gemini Nano на телефоне, проверьте их.'); }
+  else setDst(d, 'Поля заполнены по ключевым словам, проверьте их.');
+}
+async function nanoGuess(text) {
+  const prompt = 'Это текст медицинского документа, распознанный со скана. Семья: Стародубцев Евгений (папа), Стародубцева Марина (мама), Стародубцев Даниил (сын).\n' +
+    'Ответь ТОЛЬКО одним JSON без пояснений: {"person": "Евгений" или "Марина" или "Даниил" или "", "title": "короткое название по-русски, например УЗИ брюшной полости или Анализ крови общий", "date": "ГГГГ-ММ-ДД, дата исследования, не дата рождения", "clinic": "клиника или лаборатория", "doctor": "фамилия и инициалы врача"}\n\nТекст:\n' + text.slice(0, 2500);
+  try {
+    const r = await SCAN.nano({prompt});
+    const m = r && r.text && r.text.match(/\{[\s\S]*\}/); if (!m) return null;
+    const j = JSON.parse(m[0]), s = v => String(v || '').trim().slice(0, 120);
+    return {person: PEOPLE.includes(j.person) ? j.person : '', title: s(j.title), clinic: s(j.clinic), doctor: s(j.doctor),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(j.date || '') && j.date <= todayStr() && j.date > '1990' ? j.date : ''};
+  } catch (e) { return null; }
+}
+
+/* Правила по ключевым словам: чей документ, что это, дата, клиника, врач. */
+function guessDoc(text) {
+  const raw = String(text || ''), t = norm(raw), g = {};
+  const score = {'Евгений': (t.match(/евгени[йяюе]/g) || []).length, 'Марина': (t.match(cyr(/марин[аыеу]\b|стародубцева/g)) || []).length, 'Даниил': (t.match(cyr(/даниил|данил[ау]?\b/g)) || []).length};
+  const best = PEOPLE.slice().sort((a, b) => score[b] - score[a]);
+  if (score[best[0]] > score[best[1]]) g.person = best[0];
+  const ORG = [['брюшной полости', 'брюшн'], ['щитовидной железы', 'щитовид'], ['почек', 'почек|почки'], ['малого таза', 'малого таза'], ['молочных желез', 'молочн'], ['сердца', 'сердц'], ['мочевого пузыря', 'мочевого пузыря'], ['органов мошонки', 'мошонк'], ['вен нижних конечностей', 'вен нижних'], ['головного мозга', 'головного мозга'], ['позвоночника', 'позвоночн'], ['коленного сустава', 'коленн'], ['грудной клетки', 'грудной клетки|органов грудной']];
+  const org = () => { const o = ORG.find(([, r]) => new RegExp(r).test(t)); return o ? ' ' + o[0] : ''; };
+  const T = [
+    [/выписк|эпикриз/, () => 'Выписка'], [/эхокардиогр|эхокг|эхо-кг/, () => 'ЭхоКГ'], [/узи|ультразвуков/, () => 'УЗИ' + org()],
+    [/магнитно-резонанс|\bмрт\b/, () => 'МРТ' + org()], [/компьютерн\S* томогр|\bмскт\b|\bкт\b/, () => 'КТ' + org()],
+    [/флюорогр/, () => 'Флюорография'], [/рентген/, () => 'Рентген' + org()], [/электрокардиогр|\bэкг\b/, () => 'ЭКГ'],
+    [/биохими/, () => 'Биохимия крови'], [/коагулогр/, () => 'Коагулограмма'], [/\bттг\b|тиреотроп|т4 свобод/, () => 'Гормоны щитовидной железы'],
+    [/общий анализ мочи|анализ мочи|\bоам\b/, () => 'Анализ мочи общий'], [/копрогр|анализ кала/, () => 'Анализ кала'],
+    [/общий анализ крови|\bоак\b|гемоглобин|лейкоцит|эритроцит/, () => 'Анализ крови общий'], [/\bпцр\b|антител|\bigg\b|\bigm\b/, () => 'Анализ на антитела'],
+    [/прививк|вакцинац/, () => 'Прививки'], [/рецепт/, () => 'Рецепт'], [/справк/, () => 'Справка'], [/консультац|заключение|осмотр/, () => 'Заключение врача']
+  ];
+  const ty = T.find(([r]) => cyr(r).test(t)); if (ty) g.title = ty[1]();
+  const dates = []; let m; const re = /(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4}|\d{2})\b|\b(\d{4})-(\d{2})-(\d{2})\b/g;
+  while ((m = re.exec(raw))) {
+    if (/рожд|д\.\s?р\.?\s*$|г\.\s?р\.?\s*$/i.test(raw.slice(Math.max(0, m.index - 30), m.index))) continue;
+    let y, mo, dd; if (m[4]) { y = +m[4]; mo = +m[5]; dd = +m[6]; } else { y = +m[3]; mo = +m[2]; dd = +m[1]; if (y < 100) y += 2000; }
+    const iso = `${y}-${p2(mo)}-${p2(dd)}`;
+    if (mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31 && y > 1990 && iso <= todayStr()) dates.push(iso);
+  }
+  if (dates.length) g.date = dates.sort().pop();
+  const lines = raw.split(/\n/).map(x => x.trim()).filter(Boolean);
+  const cl = lines.find(x => /клиник|медицинск\S* центр|медцентр|больниц|поликлиник|лаборатор|диагностическ|госпитал|invitro|инвитро|олимп|\bkdl\b|гемотест|\bтоо\b|\bгкп\b/i.test(x) && x.length < 90);
+  if (cl) g.clinic = cl.replace(/^[^A-Za-zА-Яа-яЁё"«]+/, '');
+  const dr = /врач[^\n:]{0,30}[:\s]\s*([А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?\s+[А-ЯЁ]\.\s?[А-ЯЁ]\.?)/.exec(raw) || /([А-ЯЁ][а-яё]+\s+[А-ЯЁ]\.\s?[А-ЯЁ]\.)/.exec(raw.slice(raw.search(/врач/i) >= 0 ? raw.search(/врач/i) : raw.length));
+  if (dr) g.doctor = dr[1];
+  return g;
+}
+
+async function docSubmit(e) {
+  e.preventDefault();
+  const d = draft; if (!d) return;
+  if (d.uploading) return toast('Подождите, текст ещё распознаётся.');
+  if (d.saving) return;
+  for (const k of DF) d[k] = $('d-' + k).value.trim();
+  if (!d.title) return $('d-title').focus();
+  const doc = {id: d.id, person: d.person, title: d.title, spec: $('d-spec').value, date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes};
+  if (d.isNew && d.src) return saveNew(d, doc);
+  if (!d.id) return toast('Скан не загрузился. Закройте окно и попробуйте ещё раз.');
+  draft = null; $('sveil').classList.remove('open'); syncBack();
+  const L = (S.docs || []).filter(x => x.id !== doc.id); L.push({...doc, name: doc.date + ' ' + doc.title}); S.docs = L; render();
+  run('docSave', {doc});
+}
+/* Новый документ: собираем PDF (распечатка текста + скан) и загружаем одним файлом. */
+let pdfLib = null;
+const loadPdfLib = () => pdfLib ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = () => { pdfLib = null; rej(new Error('не загрузилась библиотека PDF')); }; document.head.appendChild(s); });
+async function buildPdf(d, doc) {
+  let main = d.src, mime = d.srcMime;
+  const text = $('d-text').value.trim(), clean = $('d-clean').checked && text.replace(/\s/g, '').length > 20;
+  const imgOk = /^image\/(jpeg|png)$/.test(mime);
+  if (!clean && !imgOk) return {data: await b64(main), mime};
+  const P = await loadPdfLib(), out = await P.PDFDocument.create();
+  if (clean) {
+    const c = await remote('docClean', {doc, text});
+    const cp = await P.PDFDocument.load(await fromB64(c.data, 'application/pdf').arrayBuffer());
+    (await out.copyPages(cp, cp.getPageIndices())).forEach(pg => out.addPage(pg));
+  }
+  if (mime === 'application/pdf') {
+    const sp = await P.PDFDocument.load(await main.arrayBuffer(), {ignoreEncryption: true});
+    (await out.copyPages(sp, sp.getPageIndices())).forEach(pg => out.addPage(pg));
+  } else if (imgOk) {
+    const bytes = await main.arrayBuffer(), img = mime === 'image/png' ? await out.embedPng(bytes) : await out.embedJpg(bytes);
+    const k = Math.min(1, 595 / img.width, 842 / img.height), w = img.width * k, h = img.height * k;
+    out.addPage([w, h]).drawImage(img, {x: 0, y: 0, width: w, height: h});
+  } else return {data: await b64(main), mime};
+  return {data: await b64(new Blob([await out.save()], {type: 'application/pdf'})), mime: 'application/pdf'};
+}
+async function saveNew(d, doc) {
+  d.saving = true; $('d-save').disabled = true;
+  setDst(d, '<span class="spin"></span>' + ($('d-clean').checked && !$('d-ocr').hidden ? 'Делаю распечатку и сохраняю…' : 'Сохраняю…'));
+  try {
+    const f = await buildPdf(d, doc);
+    ui.pending++; setSync();
+    try { S = await remote('docSave', {doc, data: f.data, mime: f.mime}); ls.set('apteka-cache', S); ui.err = ''; }
+    finally { ui.pending--; }
+    if (draft === d) { draft = null; $('sveil').classList.remove('open'); syncBack(); }
+    toast(`«${doc.title}» сохранён в папку ${doc.person}`); render();
+  } catch (e) {
+    setDst(d, 'Не сохранилось: ' + esc(navigator.onLine ? e.message : 'нет интернета') + '. Нажмите «Сохранить» ещё раз.');
+  }
+  d.saving = false; $('d-save').disabled = false;
+}
+
+function openDoc(id) {
+  const d = (S.docs || []).find(x => x.id === id); if (!d) return;
+  ui.docId = id; $('xT').textContent = d.title;
+  const rows = [['Чей', d.person], ['Направление', specOf(d)], ['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Файл', d.name], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
+  $('x-dl').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+  $('xveil').classList.add('open'); syncBack();
+}
+async function docFile(id, share) {
+  if (NATIVE && !SCAN) return toast('Чтобы открывать файлы, установите новую версию приложения.');
+  toast(share ? 'Готовлю файл…' : 'Открываю файл…');
+  let f;
+  try { f = await remote('docFile', {id}); } catch (e) { return toast('Не удалось загрузить файл: ' + e.message); }
+  $('toast').classList.remove('open');
+  if (SCAN) { try { await SCAN.open({data: f.data, name: f.name, mime: f.mime, share}); } catch (e) { toast(e.message); } return; }
+  const blob = fromB64(f.data, f.mime), file = new File([blob], f.name, {type: f.mime});
+  if (share && navigator.canShare && navigator.canShare({files: [file]})) return navigator.share({files: [file], title: f.name}).catch(() => {});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  if (share) a.download = f.name; else a.target = '_blank';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function docDel(id) {
+  const d = (S.docs || []).find(x => x.id === id); ui.delDoc = null; closeAll(); if (!d) return;
+  S.docs = S.docs.filter(x => x.id !== id); render(); run('docRemove', {id});
+  toast(`«${d.title}» удалён`);
+}
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === ui.view) return;
+  ui.view = b.dataset.v; ui.q = ''; $('q').value = ''; scrollTo(0, 0); render();
+  if (ui.view === 'docs') loadDocs();
+});
+$('main').addEventListener('click', e => {
+  if (e.target.closest('#scan')) return startScan();
+  const o = e.target.closest('[data-o]'); if (o) openDoc(o.dataset.o);
+});
+$('d-person').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && draft) { draft.person = b.dataset.p; draft.touched.person = true; dSegs(); } });
+for (const k of DF) $('d-' + k).addEventListener('input', () => { if (draft) draft.touched[k] = true; });
+$('d-title').addEventListener('input', () => { if (draft && !draft.touched.spec) $('d-spec').value = autoSpec($('d-title').value, draft.text); });
+$('d-spec').addEventListener('change', () => { if (draft) draft.touched.spec = true; });
+$('quick').addEventListener('click', e => { const b = e.target.closest('[data-ds]'); if (!b) return; ui.dspec = ui.dspec === b.dataset.ds ? '' : b.dataset.ds; render(); });
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-dy]'); if (!b) return; ui.dyear = ui.dyear === b.dataset.dy ? '' : b.dataset.dy; render(); });
+$('dform').addEventListener('submit', docSubmit);
+$('d-cancel').addEventListener('click', closeAll);
+$('x-open').addEventListener('click', () => docFile(ui.docId, false));
+$('x-share').addEventListener('click', () => docFile(ui.docId, true));
+$('x-edit').addEventListener('click', () => {
+  const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
+  $('xveil').classList.remove('open'); draft = {...d, isNew: false, touched: {}}; openDocForm(draft);
+});
+$('x-del').addEventListener('click', () => {
+  const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
+  $('xveil').classList.remove('open'); ui.delDoc = d.id;
+  $('dH').textContent = 'Удалить документ?'; $('dok').textContent = 'Удалить';
+  $('dname').textContent = `«${d.title}» (${d.person}, ${fmtD(d.date)}) пропадёт у всех. Файл попадёт в корзину Google Диска и будет храниться там 30 дней.`;
+  $('dveil').classList.add('open'); syncBack();
+});
+
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-12b', date: '12 декабря', items: ['Новый раздел «Анализы»: сканируйте анализы, УЗИ и выписки камерой телефона', 'Приложение само распознаёт текст и подсказывает, чей это документ, что это и какого числа', 'Документы Евгения, Марины и Даниила хранятся в общей папке StarMed на Google Диске', 'Скан можно открыть в полном качестве или отправить в мессенджер кнопкой «Поделиться»', 'Первой страницей в PDF идёт чистая распечатка распознанного текста, за ней сам скан', 'Документы разложены по направлениям (урология, кардиология, общие анализы…) и годам, направление ставится само и меняется при сохранении']},
   {id: '2026-12-12', date: '12 декабря', items: ['Приложение теперь называется StarMed', 'После каждого обновления показывается, что нового']},
   {id: '2026-12-10b', date: '10 декабря', items: ['Удаление лекарства только через подтверждение', 'Жест «назад» закрывает окно, поиск и фильтр, а не всё приложение', 'Внизу списка видна версия приложения']},
   {id: '2026-12-10a', date: '10 декабря', items: ['Настоящее приложение для Android, без адресной строки', 'Убраны «Купить», «Ещё», экспорт и лишние кнопки', 'Вместо почты видно, кто менял: Евгений или Марина']}

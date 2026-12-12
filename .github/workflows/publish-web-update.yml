@@ -8,7 +8,7 @@ name: Publish app update
 on:
   push:
     branches: [ main ]
-    paths: [ 'index.html', 'manifest.json', 'icon.png', 'icon-192.png', 'data.json' ]
+    paths: [ 'index.html', 'manifest.json', 'icon.png', 'icon-192.png', 'data.json', 'pdf-lib.min.js' ]
   workflow_dispatch:
 
 permissions:
