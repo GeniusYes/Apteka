@@ -114,9 +114,9 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .news h3{font:600 15px/1.2 "Golos Text",sans-serif;margin:14px 0 6px;color:var(--mute)}.news ul{margin:0;padding-left:20px}.news li{margin:4px 0}
 .mode{font-size:13px;color:var(--mute);text-align:center;padding:14px 16px 0}
 .lo{border:0;background:none;color:var(--mute);text-decoration:underline;padding:6px;font-size:13px}
-.tabs{display:flex;gap:4px;margin-top:14px;background:rgba(0,0,0,.16);border-radius:14px;padding:4px}
+.tabs{position:relative;display:flex;gap:4px;margin-top:14px;background:rgba(0,0,0,.16);border-radius:14px;padding:4px}
 .tabs button{flex:1;border:0;background:none;color:#fff;height:40px;border-radius:10px;font-weight:600;font-size:15px}
-.tabs button.on{background:#fff;color:var(--red2)}
+.tabs button{position:relative;z-index:1;transition:color .2s}.tabs .pl{position:absolute;top:0;height:40px;display:flex;gap:4px;padding:0 4px;box-sizing:border-box}.tabs .pl b{flex:1;display:flex;align-items:center;justify-content:center;color:var(--red2);font-weight:600;font-size:15px}.tabs .pill{position:absolute;top:4px;bottom:4px;left:4px;right:50%;background:#fff;border-radius:10px;z-index:2;pointer-events:none;overflow:hidden;font-style:normal}
 .top.dv{flex-wrap:nowrap}.top.dv .ttl{min-width:0}.top.dv .sub span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hb.who{width:auto!important;background:none;padding:0 4px 0 8px!important;gap:0;justify-content:flex-start!important;font:700 15px/1 Unbounded,sans-serif;white-space:nowrap;flex:none;letter-spacing:-.02em;transition:background .15s}
 .hb.who svg{width:16px;height:16px;flex:none;margin-left:4px;stroke-width:3;opacity:.85;transition:width .26s ease,margin-left .26s ease,opacity .2s ease .06s,transform .2s}.hb.who:active,.hb.who.open{background:rgba(255,255,255,.16)}.hb.who.open svg{transform:rotate(180deg)}
@@ -171,7 +171,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
       <button class="hb add" id="add2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lb">Добавить</span></button>
     </div>
   </div>
-  <div class="tabs" id="tabs"><button data-v="kit">Аптечка</button><button data-v="docs">Анализы</button></div>
+  <div class="tabs" id="tabs"><i class="pill" id="pill"><span class="pl" id="pl"><b>Аптечка</b><b>Анализы</b></span></i><button data-v="kit">Аптечка</button><button data-v="docs">Анализы</button></div>
   <div class="tiles" id="tiles"></div>
 </div></header>
 <div class="bar" id="bar"><div class="wrap">
@@ -424,6 +424,7 @@ function render() {
   tiles(); if (dv) docChips(); else chips(); setSync();
   $('tiles').hidden = true;
   $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === ui.view));
+  pillTo(ui.view);
   $('q').placeholder = dv ? 'Поиск по документам' : kitPh();
   $('addT').textContent = dv ? 'Сканировать' : 'Добавить'; $('add2').hidden = dv;
   document.querySelector('.top').classList.add('dv');
@@ -481,6 +482,25 @@ const closeAll = () => { if ($('sveil').classList.contains('open')) dropDraft();
    Когда всё снято, следующий «назад» закрывает приложение как обычно. */
 let armed = false, skipPop = false;
 const deep = () => !!(document.querySelector('.veil.open') || ui.q || ui.cat || ui.stock || ui.quick || ui.view === 'docs');
+/* белая плашка вкладок: тянется «соплей» за свайпом */
+let pillView = null;
+function pillEdges(v) { const w = $('tabs').clientWidth, h = (w - 12) / 2; return v === 'kit' ? [4, 4 + h] : [8 + h, w - 4]; }
+function pillSet(L, R, tr) { const el = $('pill'), pl = $('pl'), w = $('tabs').clientWidth; el.style.transition = tr || 'none'; el.style.left = L + 'px'; el.style.right = (w - R) + 'px'; pl.style.transition = (tr || 'none').split(', ').filter(t => t.startsWith('left') || t === 'none').join(', ') || 'none'; pl.style.left = -L + 'px'; pl.style.width = w + 'px'; }
+function pillTo(v) {
+  if (v === pillView) return;
+  const el = $('pill');
+  if (!$('tabs').clientWidth) { el.style.left = v === 'kit' ? '4px' : 'calc(50% + 2px)'; el.style.right = v === 'kit' ? 'calc(50% + 2px)' : '4px'; $('pl').style.left = v === 'kit' ? '-4px' : 'calc(-50% - 2px)'; $('pl').style.width = $('tabs').offsetWidth ? '' : '100vw'; return; }
+  const [L, R] = pillEdges(v);
+  const tr = pillView === null ? 'none' : v === 'docs' ? 'right .16s ease-out, left .3s cubic-bezier(.3,0,.2,1)' : 'left .16s ease-out, right .3s cubic-bezier(.3,0,.2,1)';
+  pillView = v; pillSet(L, R, tr);
+}
+function pillDrag(p) {
+  const to = ui.view === 'kit' ? 'docs' : 'kit', [a, b] = pillEdges(ui.view), [c, d] = pillEdges(to);
+  const lead = Math.min(1, p * 1.6), lag = Math.max(0, p * 1.6 - 0.6);
+  if (to === 'docs') pillSet(a + (c - a) * lag, b + (d - b) * lead); else pillSet(a + (c - a) * lead, b + (d - b) * lag);
+}
+function pillBack() { const [L, R] = pillEdges(ui.view); pillView = ui.view; pillSet(L, R, 'left .22s ease-out, right .22s ease-out'); }
+addEventListener('resize', () => { const v = pillView; pillView = null; if (v) pillTo(v); });
 function syncBack() {
   if (deep() && !armed) { history.pushState({apteka: 1}, ''); armed = true; }
   else if (!deep() && armed) { armed = false; skipPop = true; history.back(); }
@@ -948,7 +968,7 @@ $('x-del').addEventListener('click', () => {
   const slide = (x, o, a) => panes().forEach(el => { el.style.transition = a ? 'transform 80ms ease-out, opacity 80ms ease-out' : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; el.style.opacity = o === 1 ? '' : o; });
   function switchView(v, dir) {
     if (anim || v === ui.view) return;
-    anim = true;
+    anim = true; pillTo(v);
     slide(dir * innerWidth * 0.6, 0, true);
     setTimeout(() => {
       closePop(); ui.view = v; ui.q = ''; $('q').value = ''; scrollTo(0, 0); render(); if (v === 'docs') loadDocs();
@@ -968,7 +988,7 @@ $('x-del').addEventListener('click', () => {
     if (mode === 'p') { pull = Math.max(0, dy * 0.6); setPtr(pull); }
     if (mode === 'h') {
       const can = dx < 0 ? ui.view === 'kit' : ui.view === 'docs';
-      if (can && !anim) slide(dx, 1 - Math.min(0.6, Math.abs(dx) / innerWidth), false);
+      if (can && !anim) { slide(dx, 1 - Math.min(0.6, Math.abs(dx) / innerWidth), false); pillDrag(Math.min(1, Math.abs(dx) / (innerWidth * 0.6))); }
     }
   }, {passive: true});
   document.addEventListener('touchend', e => {
@@ -978,7 +998,7 @@ $('x-del').addEventListener('click', () => {
       const v = dx < 0 ? 'docs' : 'kit';
       if (anim) return;
       if (v !== ui.view && (Math.abs(dx) > innerWidth * 0.28 || Math.abs(dx) > 50 && Date.now() - t0 < 300)) switchView(v, dx < 0 ? -1 : 1);
-      else if (v !== ui.view) slide(0, 1, true);
+      else if (v !== ui.view) { slide(0, 1, true); pillBack(); }
     } else if (m === 'p') {
       if (pull >= 80 && booted) {
         busy = true; setPtr(80, true);
@@ -992,6 +1012,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-13b', date: '13 декабря', items: ['Белая плашка вкладок «Аптечка / Анализы» тянется за пальцем при свайпе и мягко перетекает на новую вкладку']},
   {id: '2026-12-13a', date: '13 декабря', items: ['При переходе в «Анализы» стрелка у имени плавно выезжает, а при возврате в «Аптечку» плавно прячется']},
   {id: '2026-12-12g', date: '12 декабря', items: ['Новая шапка: StarMed по центру значка, рядом точка синхронизации (нажмите, чтобы узнать статус), справа ваше имя', 'Изменения документа сохраняются только после подтверждения', 'В «Аптечке» убраны плитки с цифрами, шапка одинаковая в обоих разделах', 'В поиске аптечки написано, сколько всего лекарств']},
   {id: '2026-12-12f', date: '12 декабря', items: ['Переключение разделов стало быстрым и чётким, кнопка «Добавить / Сканировать» больше не дёргается', 'Список анализов компактный: каждый документ в одну строку — значок, название, дата и где сделано; врач и подробности по нажатию', 'Короткие названия: ОАК, ОАМ']},
