@@ -8,7 +8,7 @@
  *  - анализы и медицинские документы — файлы в подпапках StarMed / Евгений, Марина, Даниил.
  *    Папка StarMed открыта членам семьи на редактирование (сервер делает это сам). Источник правды для анализов — сами папки:
  *    чей документ — по папке, дата и название — по имени файла «ГГГГ-ММ-ДД Название.pdf»,
- *    клиника, врач и заметка — JSON в описании файла (необязательно). Файлы, положенные в эти папки
+ *    направление (spec), клиника, врач и заметка — JSON в описании файла (необязательно). Файлы, положенные в эти папки
  *    вручную или другим способом, тоже появятся в приложении.
  *
  * Пускает только тех, кто вошёл через Google и чей email владелец добавил в семью (владелец пускается всегда).
@@ -276,7 +276,7 @@ function docInfo_(file, person) {
     id: file.getId(), person: person, name: name, mime: file.getMimeType(), size: file.getSize(),
     date: m ? m[1] : Utilities.formatDate(file.getDateCreated(), TZ, 'yyyy-MM-dd'),
     title: (m ? m[2] : base).trim() || 'Документ',
-    clinic: meta.clinic || '', doctor: meta.doctor || '', notes: meta.notes || '',
+    spec: meta.spec || '', clinic: meta.clinic || '', doctor: meta.doctor || '', notes: meta.notes || '',
     by: meta.by || '', at: meta.at || ''
   };
 }
@@ -341,7 +341,7 @@ function cleanDoc_(d) {
     person: PEOPLE.indexOf(d.person) >= 0 ? d.person : PEOPLE[0],
     title: t(d.title, 120).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Документ',
     date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
-    clinic: t(d.clinic), doctor: t(d.doctor), notes: t(d.notes, 1000)
+    spec: t(d.spec, 40), clinic: t(d.clinic), doctor: t(d.doctor), notes: t(d.notes, 1000)
   };
 }
 
@@ -403,7 +403,7 @@ function docsRoute_(user, action, p) {
         if (found.person !== d.person) f.moveTo(dest);
       }
       f.setName(uniqueName_(dest, d.date + ' ' + d.title + (ext_(f.getName()) || '.pdf'), f.getId()));
-      var meta = {clinic: d.clinic, doctor: d.doctor, notes: d.notes, by: user, at: stamp_()};
+      var meta = {spec: d.spec, clinic: d.clinic, doctor: d.doctor, notes: d.notes, by: user, at: stamp_()};
       Object.keys(meta).forEach(function (k) { if (!meta[k]) delete meta[k]; });
       f.setDescription(JSON.stringify(meta));
       log_(db, user, found.person ? 'Документ изменён' : 'Документ добавлен', d.date + ' ' + d.title, d.person);

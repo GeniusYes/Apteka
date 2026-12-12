@@ -115,6 +115,8 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .tabs{display:flex;gap:4px;margin-top:14px;background:rgba(0,0,0,.16);border-radius:14px;padding:4px}
 .tabs button{flex:1;border:0;background:none;color:#fff;height:40px;border-radius:10px;font-weight:600;font-size:15px}
 .tabs button.on{background:#fff;color:var(--red2)}
+.pgrp{font:700 17px/1.2 Unbounded,sans-serif;color:var(--ink);margin-top:26px}
+.sgrp{font-size:13px;color:var(--mute);margin:12px 0 6px;display:flex;justify-content:space-between;text-transform:uppercase;letter-spacing:.04em}
 .doc{flex-direction:row;align-items:center;gap:12px;cursor:pointer}
 .doc .t{flex:1}
 .dic{width:46px;height:46px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:23px;flex:none}
@@ -187,6 +189,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <p class="dst" id="d-st"></p>
   <div class="fld"><span>Чей документ</span><div class="seg" id="d-person"><button type="button" data-p="Евгений">Евгений</button><button type="button" data-p="Марина">Марина</button><button type="button" data-p="Даниил">Даниил</button></div></div>
   <label class="fld"><span>Что это</span><input id="d-title" list="dtypes" placeholder="Например, УЗИ брюшной полости"><datalist id="dtypes"></datalist></label>
+  <label class="fld"><span>Направление</span><select id="d-spec"></select></label>
   <label class="fld"><span>Дата исследования</span><input id="d-date" type="date"></label>
   <label class="fld"><span>Клиника или лаборатория</span><input id="d-clinic"></label>
   <label class="fld"><span>Врач</span><input id="d-doctor"></label>
@@ -343,6 +346,7 @@ function tiles() {
 }
 const cats = () => [...new Set(S.items.map(x => x.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
 function chips() {
+  $('quick').hidden = $('chips').hidden = false;
   const c = cats();
   if (ui.cat && !c.includes(ui.cat)) ui.cat = '';
   const Q = [['low', 'Заканчивается'], ['rx', 'Рецептурные'], ['kids', 'Для детей'], ['exp', 'Срок годности']];
@@ -391,9 +395,9 @@ function kit() {
   return head + Object.keys(g).sort((a, b) => a.localeCompare(b, 'ru')).map(k => `<div class="grp"><span>${esc(k)}</span><span>${g[k].length}</span></div><div class="grid">` + g[k].sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(x => card(x)).join('') + '</div>').join('');
 }
 function render() {
-  tiles(); chips(); setSync();
   const dv = ui.view === 'docs';
-  $('tiles').hidden = $('quick').hidden = $('chips').hidden = dv;
+  tiles(); if (dv) docChips(); else chips(); setSync();
+  $('tiles').hidden = dv;
   $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === ui.view));
   $('q').placeholder = dv ? 'Поиск по документам' : qPh;
   $('addT').textContent = dv ? 'Сканировать' : 'Добавить'; $('add2').hidden = dv;
@@ -537,13 +541,51 @@ setInterval(() => { if (!document.hidden && booted) refresh(); }, 45000);
    Текст распознаёт сервер (бесплатное распознавание Google Диска), поля заполняются по правилам ниже,
    а если на телефоне есть Gemini Nano, он уточняет их. Всё можно поправить руками. */
 const qPh = $('q').placeholder;
+// \b в JavaScript не понимает кириллицу: заменяем на границу слова с русскими буквами.
+const WB = '(?:(?<![а-яёa-z0-9])(?=[а-яёa-z0-9])|(?<=[а-яёa-z0-9])(?![а-яёa-z0-9]))';
+const cyr = r => new RegExp(r.source.split('\\b').join(WB), r.flags);
 const PEOPLE = ['Евгений', 'Марина', 'Даниил'];
 const SCAN = NATIVE && Capacitor.isPluginAvailable && Capacitor.isPluginAvailable('StarScan') ? Capacitor.Plugins.StarScan : null;
 const DTYPES = ['Анализ крови общий', 'Биохимия крови', 'Анализ мочи общий', 'Гормоны щитовидной железы', 'Коагулограмма', 'Анализ кала', 'УЗИ брюшной полости', 'УЗИ щитовидной железы', 'УЗИ почек', 'УЗИ малого таза', 'УЗИ молочных желез', 'ЭхоКГ', 'ЭКГ', 'МРТ', 'КТ', 'Рентген', 'Флюорография', 'Выписка', 'Заключение врача', 'Справка', 'Рецепт', 'Прививки'];
 const myPerson = () => { const n = who(S.user); return PEOPLE.includes(n) ? n : PEOPLE[0]; };
 const fmtD = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
 const DICON = [[/узи|эхо|ультразв/, '🔊'], [/экг|кардио/, '❤️'], [/мрт|кт\b|рентген|флюор|томогр/, '🩻'], [/кров|биохим|гормон|коагул|ттг|антител|пцр/, '🩸'], [/моч|кал\b/, '🧪'], [/привив|вакцин/, '💉'], [/рецепт/, '💊'], [/выписк|эпикриз|заключ|консульт|справк/, '📋']];
+DICON.forEach(x => { x[0] = cyr(x[0]); });
 const dIcon = t => (DICON.find(([r]) => r.test(norm(t))) || [0, '📄'])[1];
+/* Направления (метки). Ставятся автоматически по названию и тексту, при сохранении можно поменять. */
+const SPECS = [
+  ['Урология', /почк|почек|мочев\S* пузыр|простат|мошонк|яичк|уролог|\bпса\b|\bpsa\b/],
+  ['Гинекология', /малого таза|матк|яичник|гинеколог|мазок|цитолог|беремен|\bхгч\b|кольпоскоп/],
+  ['Маммология', /молочн\S* желез|маммогр|маммолог/],
+  ['Кардиология', /\bэкг\b|эхокг|эхокардио|электрокардио|сердц|холтер|кардиолог|\bсмад\b/],
+  ['Эндокринология', /щитовид|\bттг\b|\bт[34]\b|тиреотроп|эндокрин|гликирован|инсулин|кортизол|пролактин/],
+  ['Гастроэнтерология', /брюшн\S* полост|печен|желчн|поджелуд|\bфгдс\b|гастро|колоноскоп|копрогр|анализ кала|хеликобакт/],
+  ['Неврология', /головного мозга|невролог|\bээг\b|позвоночн|\bмрт\b.*(шейн|поясни|грудн\S* отдел)/],
+  ['Пульмонология', /флюорогр|грудной клетки|органов грудн|легк|пульмонолог|спирометр/],
+  ['Травматология', /сустав|перелом|травматолог|ортопед|рентген/],
+  ['ЛОР', /\bлор\b|отоларинг|пазух|аудиогр|миндалин/],
+  ['Офтальмология', /офтальмолог|окулист|глазн|зрени|глазное дно/],
+  ['Стоматология', /стоматолог|зуб|ортопантомогр/],
+  ['Дерматология', /дерматолог|кожн|родинк|дерматоскоп/],
+  ['Прививки', /привив|вакцин/],
+  ['Общие анализы', /анализ крови|биохими|анализ мочи|коагулогр|\bоак\b|\bоам\b|гемоглобин|лейкоцит|ферритин|витамин/]
+];
+SPECS.forEach(x => { x[1] = cyr(x[1]); });
+const SPEC_NAMES = [...SPECS.map(x => x[0]), 'Другое'];
+const autoSpec = (title, text) => { for (const src of [title, text]) { const t = norm(src); if (!t) continue; const f = SPECS.find(([, r]) => r.test(t)); if (f) return f[0]; } return 'Другое'; };
+const specOf = d => SPEC_NAMES.includes(d.spec) ? d.spec : autoSpec(d.title, d.notes);
+const yearOf = d => (d.date || '').slice(0, 4);
+function docChips() {
+  const all = S.docs || [];
+  const n = f => all.filter(f).length;
+  const specs = SPEC_NAMES.filter(x => n(d => specOf(d) === x));
+  const years = [...new Set(all.map(yearOf).filter(Boolean))].sort().reverse();
+  if (ui.dspec && !specs.includes(ui.dspec)) ui.dspec = '';
+  if (ui.dyear && !years.includes(ui.dyear)) ui.dyear = '';
+  $('quick').innerHTML = [['', 'Все направления', all.length], ...specs.map(x => [x, x, n(d => specOf(d) === x)])].map(([k, l, c]) => `<button class="chip q${ui.dspec === k && k ? ' on' : ''}${!k && !ui.dspec ? ' on' : ''}" data-ds="${esc(k)}">${esc(l)}<i>${c}</i></button>`).join('');
+  $('chips').innerHTML = years.length > 1 ? [['', 'Все годы'], ...years.map(y => [y, y])].map(([k, l]) => `<button class="chip${ui.dyear === k ? ' on' : ''}" data-dy="${k}">${l}</button>`).join('') : '';
+  $('quick').hidden = !all.length; $('chips').hidden = years.length < 2;
+}
 I.scan = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>';
 
 function docsHtml() {
@@ -551,12 +593,20 @@ function docsHtml() {
   const all = S.docs, words = norm(ui.q).split(/\s+/).filter(Boolean);
   const btn = `<button class="btn pri scanbig" id="scan">${I.scan}${SCAN ? 'Сканировать анализ' : 'Добавить файл'}</button>`;
   if (!all) return btn + '<div class="empty"><span class="spin"></span>Загружаю документы…</div>';
-  const L = all.filter(d => words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, d.person, fmtD(d.date)].join(' ')).includes(w)));
+  const filt = words.length || ui.dspec || ui.dyear;
+  const L = all.filter(d => (!ui.dspec || specOf(d) === ui.dspec) && (!ui.dyear || yearOf(d) === ui.dyear) &&
+    words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, d.person, specOf(d), fmtD(d.date)].join(' ')).includes(w)));
   const me = myPerson();
   const out = [me, ...PEOPLE.filter(p => p !== me)].map(p => {
     const D = L.filter(d => d.person === p).sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
-    if (words.length && !D.length) return '';
-    return `<div class="grp"><span>${esc(p)}</span><span>${D.length}</span></div>` + (D.length ? `<div class="grid">${D.map(docCard).join('')}</div>` : '<p class="shown">Пока нет документов.</p>');
+    if (filt && !D.length) return '';
+    let body = '<p class="shown">Пока нет документов.</p>';
+    if (D.length) {
+      const g = {}; D.forEach(d => (g[specOf(d)] ||= []).push(d));
+      const keys = SPEC_NAMES.filter(k => g[k]);
+      body = keys.map(k => (keys.length > 1 || !ui.dspec ? `<div class="sgrp"><span>${esc(k)}</span><span>${g[k].length}</span></div>` : '') + `<div class="grid">${g[k].map(docCard).join('')}</div>`).join('');
+    }
+    return `<div class="grp pgrp"><span>${esc(p)}</span><span>${D.length}</span></div>` + body;
   }).join('');
   return btn + (out || '<div class="empty">Ничего не нашлось.</div>');
 }
@@ -630,6 +680,8 @@ function openDocForm(d) {
   $('d-st').innerHTML = d.isNew ? '' : esc(d.name || '');
   for (const k of DF) $('d-' + k).value = d[k] || '';
   $('dtypes').innerHTML = DTYPES.map(x => `<option value="${esc(x)}">`).join('');
+  $('d-spec').innerHTML = SPEC_NAMES.map(x => `<option>${esc(x)}</option>`).join('');
+  $('d-spec').value = d.isNew ? (ui.dspec || 'Другое') : specOf(d);
   $('d-ocr').hidden = true; $('d-save').disabled = false; dSegs();
   $('sveil').classList.add('open'); syncBack();
 }
@@ -638,6 +690,7 @@ function fill(d, g) {
   if (!g || draft !== d) return 0; let n = 0;
   if (g.person && PEOPLE.includes(g.person) && !d.touched.person) { d.person = g.person; n++; }
   for (const k of ['title', 'date', 'clinic', 'doctor']) if (g[k] && !d.touched[k]) { d[k] = g[k]; $('d-' + k).value = g[k]; n++; }
+  if (!d.touched.spec) $('d-spec').value = autoSpec($('d-title').value, d.text);
   dSegs(); return n;
 }
 async function upload(d, payload) {
@@ -671,7 +724,7 @@ async function nanoGuess(text) {
 /* Правила по ключевым словам: чей документ, что это, дата, клиника, врач. */
 function guessDoc(text) {
   const raw = String(text || ''), t = norm(raw), g = {};
-  const score = {'Евгений': (t.match(/евгени[йяюе]/g) || []).length, 'Марина': (t.match(/марин[аыеу]\b|стародубцева/g) || []).length, 'Даниил': (t.match(/даниил|данил[ау]?\b/g) || []).length};
+  const score = {'Евгений': (t.match(/евгени[йяюе]/g) || []).length, 'Марина': (t.match(cyr(/марин[аыеу]\b|стародубцева/g)) || []).length, 'Даниил': (t.match(cyr(/даниил|данил[ау]?\b/g)) || []).length};
   const best = PEOPLE.slice().sort((a, b) => score[b] - score[a]);
   if (score[best[0]] > score[best[1]]) g.person = best[0];
   const ORG = [['брюшной полости', 'брюшн'], ['щитовидной железы', 'щитовид'], ['почек', 'почек|почки'], ['малого таза', 'малого таза'], ['молочных желез', 'молочн'], ['сердца', 'сердц'], ['мочевого пузыря', 'мочевого пузыря'], ['органов мошонки', 'мошонк'], ['вен нижних конечностей', 'вен нижних'], ['головного мозга', 'головного мозга'], ['позвоночника', 'позвоночн'], ['коленного сустава', 'коленн'], ['грудной клетки', 'грудной клетки|органов грудной']];
@@ -685,7 +738,7 @@ function guessDoc(text) {
     [/общий анализ крови|\bоак\b|гемоглобин|лейкоцит|эритроцит/, () => 'Анализ крови общий'], [/\bпцр\b|антител|\bigg\b|\bigm\b/, () => 'Анализ на антитела'],
     [/прививк|вакцинац/, () => 'Прививки'], [/рецепт/, () => 'Рецепт'], [/справк/, () => 'Справка'], [/консультац|заключение|осмотр/, () => 'Заключение врача']
   ];
-  const ty = T.find(([r]) => r.test(t)); if (ty) g.title = ty[1]();
+  const ty = T.find(([r]) => cyr(r).test(t)); if (ty) g.title = ty[1]();
   const dates = []; let m; const re = /(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4}|\d{2})\b|\b(\d{4})-(\d{2})-(\d{2})\b/g;
   while ((m = re.exec(raw))) {
     if (/рожд|д\.\s?р\.?\s*$|г\.\s?р\.?\s*$/i.test(raw.slice(Math.max(0, m.index - 30), m.index))) continue;
@@ -709,7 +762,7 @@ async function docSubmit(e) {
   if (d.saving) return;
   for (const k of DF) d[k] = $('d-' + k).value.trim();
   if (!d.title) return $('d-title').focus();
-  const doc = {id: d.id, person: d.person, title: d.title, date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes};
+  const doc = {id: d.id, person: d.person, title: d.title, spec: $('d-spec').value, date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes};
   if (d.isNew && d.src) return saveNew(d, doc);
   if (!d.id) return toast('Скан не загрузился. Закройте окно и попробуйте ещё раз.');
   draft = null; $('sveil').classList.remove('open'); syncBack();
@@ -759,7 +812,7 @@ async function saveNew(d, doc) {
 function openDoc(id) {
   const d = (S.docs || []).find(x => x.id === id); if (!d) return;
   ui.docId = id; $('xT').textContent = d.title;
-  const rows = [['Чей', d.person], ['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Файл', d.name], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
+  const rows = [['Чей', d.person], ['Направление', specOf(d)], ['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Файл', d.name], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
   $('x-dl').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   $('xveil').classList.add('open'); syncBack();
 }
@@ -792,6 +845,10 @@ $('main').addEventListener('click', e => {
 });
 $('d-person').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && draft) { draft.person = b.dataset.p; draft.touched.person = true; dSegs(); } });
 for (const k of DF) $('d-' + k).addEventListener('input', () => { if (draft) draft.touched[k] = true; });
+$('d-title').addEventListener('input', () => { if (draft && !draft.touched.spec) $('d-spec').value = autoSpec($('d-title').value, draft.text); });
+$('d-spec').addEventListener('change', () => { if (draft) draft.touched.spec = true; });
+$('quick').addEventListener('click', e => { const b = e.target.closest('[data-ds]'); if (!b) return; ui.dspec = ui.dspec === b.dataset.ds ? '' : b.dataset.ds; render(); });
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-dy]'); if (!b) return; ui.dyear = ui.dyear === b.dataset.dy ? '' : b.dataset.dy; render(); });
 $('dform').addEventListener('submit', docSubmit);
 $('d-cancel').addEventListener('click', closeAll);
 $('x-open').addEventListener('click', () => docFile(ui.docId, false));
@@ -811,7 +868,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
-  {id: '2026-12-12b', date: '12 декабря', items: ['Новый раздел «Анализы»: сканируйте анализы, УЗИ и выписки камерой телефона', 'Приложение само распознаёт текст и подсказывает, чей это документ, что это и какого числа', 'Документы Евгения, Марины и Даниила хранятся в общей папке StarMed на Google Диске', 'Скан можно открыть в полном качестве или отправить в мессенджер кнопкой «Поделиться»', 'Первой страницей в PDF идёт чистая распечатка распознанного текста, за ней сам скан']},
+  {id: '2026-12-12b', date: '12 декабря', items: ['Новый раздел «Анализы»: сканируйте анализы, УЗИ и выписки камерой телефона', 'Приложение само распознаёт текст и подсказывает, чей это документ, что это и какого числа', 'Документы Евгения, Марины и Даниила хранятся в общей папке StarMed на Google Диске', 'Скан можно открыть в полном качестве или отправить в мессенджер кнопкой «Поделиться»', 'Первой страницей в PDF идёт чистая распечатка распознанного текста, за ней сам скан', 'Документы разложены по направлениям (урология, кардиология, общие анализы…) и годам, направление ставится само и меняется при сохранении']},
   {id: '2026-12-12', date: '12 декабря', items: ['Приложение теперь называется StarMed', 'После каждого обновления показывается, что нового']},
   {id: '2026-12-10b', date: '10 декабря', items: ['Удаление лекарства только через подтверждение', 'Жест «назад» закрывает окно, поиск и фильтр, а не всё приложение', 'Внизу списка видна версия приложения']},
   {id: '2026-12-10a', date: '10 декабря', items: ['Настоящее приложение для Android, без адресной строки', 'Убраны «Купить», «Ещё», экспорт и лишние кнопки', 'Вместо почты видно, кто менял: Евгений или Марина']}
