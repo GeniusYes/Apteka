@@ -102,9 +102,9 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .chk input{width:22px;height:22px;accent-color:var(--red)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.acts .pri{flex:1}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:none;align-items:center;gap:12px;max-width:calc(100% - 32px);font-size:15px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:none;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;font-size:15px}
 .toast.open{display:flex}
-.toast button{background:none;border:0;color:#ff8a8f;font-weight:700;height:36px}
+.toast button{flex:none;white-space:nowrap;background:light-dark(rgba(255,138,143,.18),rgba(198,40,40,.12));border:0;border-radius:10px;padding:0 12px;color:light-dark(#ff8a8f,#c62828);font-weight:700;font-size:14px;height:36px}#toastT{min-width:0;display:flex;flex-direction:column;gap:2px}#toastT b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#toastT span{opacity:.75;font-size:14px}
 .gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--red);color:#fff;text-align:center}
 .gate .box{max-width:380px}
 .gate h1{font-size:34px;margin:16px 0 8px}
@@ -239,7 +239,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 
 <div class="pop" id="pop" hidden></div>
 <div class="ptr" id="ptr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></div>
-<div class="toast" id="toast"><span id="toastT"></span><button id="toastB">Вернуть</button></div>
+<div class="toast" id="toast"><span id="toastT"></span><button id="toastB">Отменить удаление</button></div>
 
 <script>
 {
@@ -533,11 +533,13 @@ function askDel(id) {
 function del(id) {
   const x = S.items.find(x => x.id === id); if (!x) return;
   S.items = S.items.filter(y => y.id !== id); closeAll(); render(); run('remove', {id});
-  flushDocDel(); ui.undo = x; toast(`«${x.name}» удалено`, true);
+  flushDocDel(); ui.undo = x; toast(`${x.name}\nудалено из аптечки`, true, 7000, 'Отменить удаление');
 }
 let tt, pendDel = null;
 function toast(t, undo, ms, label) {
-  $('toastT').textContent = t; $('toastB').hidden = !undo; $('toastB').textContent = label || 'Вернуть'; $('toast').classList.add('open');
+  const [a, ...b] = String(t).split('\n');
+  $('toastT').innerHTML = b.length ? `<b>${esc(a)}</b><span>${esc(b.join(' '))}</span>` : esc(a);
+  $('toastB').hidden = !undo; $('toastB').textContent = label || 'Отменить удаление'; $('toast').classList.add('open');
   clearTimeout(tt); tt = setTimeout(() => { $('toast').classList.remove('open'); ui.undo = null; }, ms || 7000);
 }
 function undo() {
@@ -714,10 +716,10 @@ async function upPump() {
     const f = await buildPdf(j.d, j.doc, j.text, j.clean);
     S = await remote('docSave', {doc: j.doc, data: f.data, mime: f.mime}); ls.set('apteka-cache', S); ui.err = '';
     upQ.splice(upQ.indexOf(j), 1);
-    toast(`«${j.doc.title}» сохранён: ${j.doc.person}, ${j.doc.date.slice(0, 4)} год`);
+    toast(`${j.doc.title}\nсохранён: ${j.doc.person}, ${j.doc.date.slice(0, 4)} год`);
   } catch (e) {
     j.err = navigator.onLine ? e.message : 'нет интернета';
-    toast(`«${j.doc.title}» не сохранился: ${j.err}`);
+    toast(`${j.doc.title}\nне сохранился: ${j.err}`);
   }
   ui.pending--; upBusy = false; setSync(); upDraw(); upPump();
 }
@@ -955,14 +957,14 @@ function flushDocDel() { const p = pendDel; if (!p) return; pendDel = null; clea
 function undoDocDel() {
   const p = pendDel; if (!p) return; pendDel = null; clearTimeout(p.timer); clearTimeout(tt); $('toast').classList.remove('open');
   if (!(S.docs || []).some(x => x.id === p.d.id)) S.docs = [...(S.docs || []), p.d];
-  render(); toast(`«${p.d.title}» на месте`);
+  render(); toast(`${p.d.title}\nна месте`);
 }
 function docDel(id) {
   const d = (S.docs || []).find(x => x.id === id); ui.delDoc = null; closeAll(); if (!d) return;
   flushDocDel(); ui.undo = null;
   S.docs = S.docs.filter(x => x.id !== id); render();
   pendDel = {d, timer: setTimeout(flushDocDel, 5000)};
-  toast(`«${d.title}» удалён`, true, 5000, 'Отменить');
+  toast(`${d.title}\nудалён`, true, 5000, 'Отменить удаление');
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushDocDel(); });
 $('tabs').addEventListener('click', e => {
@@ -1055,6 +1057,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-13g', date: '13 декабря', items: ['Аккуратная подсказка после удаления: название, ниже статус и кнопка «Отменить удаление»']},
   {id: '2026-12-13f', date: '13 декабря', items: ['После «Сохранить» окно сразу закрывается: документ сохраняется в фоне (серая строка с кружком), а вы уже можете сканировать следующий', 'Если сохранение не удалось, на строке появится ⚠️ — нажмите, чтобы повторить']},
   {id: '2026-12-13e', date: '13 декабря', items: ['В «Анализах» кнопка «Добавить» раскрывается в две: «Сканировать» и «Выбрать файл»', 'Готовый скан можно выбрать откуда угодно: из папок телефона, загрузок или Google Диска — PDF или фото; приложение распознает его и сохранит так же, как новый']},
   {id: '2026-12-13d', date: '13 декабря', items: ['После удаления документа 5 секунд можно нажать «Отменить» внизу экрана', 'Если документ удалили давно, его можно восстановить из корзины Google Диска — он сам вернётся в приложение']},
