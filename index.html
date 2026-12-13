@@ -102,9 +102,9 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .chk input{width:22px;height:22px;accent-color:var(--red)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.acts .pri{flex:1}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:none;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;font-size:15px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:30;background:light-dark(rgba(28,29,33,.9),rgba(236,237,241,.94));color:var(--bg);border-radius:12px;padding:7px 14px;display:none;flex-direction:column;align-items:center;text-align:center;gap:6px;width:max-content;min-width:150px;max-width:min(300px,calc(100% - 48px));box-sizing:border-box;font-size:13px;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .toast.open{display:flex}
-.toast button{flex:none;white-space:nowrap;background:light-dark(rgba(255,138,143,.18),rgba(198,40,40,.12));border:0;border-radius:10px;padding:0 12px;color:light-dark(#ff8a8f,#c62828);font-weight:700;font-size:14px;height:36px}#toastT{min-width:0;display:flex;flex-direction:column;gap:2px}#toastT b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#toastT span{opacity:.75;font-size:14px}
+.toast button{align-self:stretch;white-space:nowrap;background:light-dark(rgba(255,138,143,.2),rgba(214,40,48,.12));border:0;border-radius:8px;padding:0 14px;color:light-dark(#ff9ca0,#c62828);font-weight:700;font-size:13px;height:30px}#toastT{min-width:0;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:1px}#toastT b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#toastT span{opacity:.65;font-size:12px}
 .gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--red);color:#fff;text-align:center}
 .gate .box{max-width:380px}
 .gate h1{font-size:34px;margin:16px 0 8px}
@@ -957,7 +957,7 @@ function flushDocDel() { const p = pendDel; if (!p) return; pendDel = null; clea
 function undoDocDel() {
   const p = pendDel; if (!p) return; pendDel = null; clearTimeout(p.timer); clearTimeout(tt); $('toast').classList.remove('open');
   if (!(S.docs || []).some(x => x.id === p.d.id)) S.docs = [...(S.docs || []), p.d];
-  render(); toast(`${p.d.title}\nна месте`);
+  render(); toast(`${p.d.title}\nна месте`, false, 1800);
 }
 function docDel(id) {
   const d = (S.docs || []).find(x => x.id === id); ui.delDoc = null; closeAll(); if (!d) return;
@@ -1057,7 +1057,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
-  {id: '2026-12-13g', date: '13 декабря', items: ['Аккуратная подсказка после удаления: название, ниже статус и кнопка «Отменить удаление»']},
+  {id: '2026-12-13g', date: '13 декабря', items: ['Аккуратная подсказка после удаления: по центру название, статус и кнопка «Отменить удаление»']},
   {id: '2026-12-13f', date: '13 декабря', items: ['После «Сохранить» окно сразу закрывается: документ сохраняется в фоне (серая строка с кружком), а вы уже можете сканировать следующий', 'Если сохранение не удалось, на строке появится ⚠️ — нажмите, чтобы повторить']},
   {id: '2026-12-13e', date: '13 декабря', items: ['В «Анализах» кнопка «Добавить» раскрывается в две: «Сканировать» и «Выбрать файл»', 'Готовый скан можно выбрать откуда угодно: из папок телефона, загрузок или Google Диска — PDF или фото; приложение распознает его и сохранит так же, как новый']},
   {id: '2026-12-13d', date: '13 декабря', items: ['После удаления документа 5 секунд можно нажать «Отменить» внизу экрана', 'Если документ удалили давно, его можно восстановить из корзины Google Диска — он сам вернётся в приложение']},
