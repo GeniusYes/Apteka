@@ -31,7 +31,7 @@ button{cursor:pointer}
 h1{font:700 clamp(22px,4vw,30px)/1.05 Unbounded,sans-serif;letter-spacing:-.02em;margin:0}
 .sub{font-size:13px;opacity:.9;margin-top:4px;display:flex;align-items:center;gap:6px}
 .ttl h1{display:flex;align-items:center;gap:8px}.ttl h1 .dot{width:10px;height:10px;cursor:pointer}
-.hb.who.static{pointer-events:none}.hb.who.static svg{width:0!important;margin-left:0!important;opacity:0!important}
+.hb.who.static svg{width:0!important;margin-left:0!important;opacity:0!important}
 .dot{width:8px;height:8px;border-radius:50%;background:#7dffb0;flex:none}.dot.busy{background:#ffd36b}.dot.err{background:#fff;box-shadow:0 0 0 2px #ffd36b}
 .hb{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
 .hb svg{width:20px;height:20px;flex:none}
@@ -124,7 +124,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .ptr svg{width:22px;height:22px;color:var(--red)}.ptr.go svg{animation:sp .8s linear infinite}
 .pop{position:absolute;z-index:40;min-width:180px;max-height:60vh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:6px}
 .pop button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;border:0;background:none;text-align:left;padding:11px 12px;border-radius:10px;font-size:15px}
-.pop button:hover{background:var(--soft)}.pop button.on{font-weight:700;color:var(--red2)}.pop button i{font-style:normal;color:var(--mute);font-size:13px;font-weight:400}
+.pop button:hover{background:var(--soft)}.pop button.out{color:var(--mute);font-size:14px}.pop button.on+button.out,.pop button+button.out{margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 10px 10px}.pop button.on{font-weight:700;color:var(--red2)}.pop button i{font-style:normal;color:var(--mute);font-size:13px;font-weight:400}
 @media(prefers-reduced-motion:no-preference){.pop{animation:fd .14s ease-out}@keyframes fd{from{opacity:0;transform:translateY(-4px)}}}
 .dds{display:flex;gap:8px;padding:0;flex:1 1 auto;width:100%}
 .ddb{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:12px;height:44px;padding:0 10px 0 12px;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden}
@@ -432,7 +432,7 @@ function render() {
   $('who').hidden = !API_URL || !S.user; $('who').classList.toggle('static', !dv);
   $('whoT').textContent = dv ? curPerson() : myPerson();
   $('main').innerHTML = dv ? docsHtml() : kit();
-  $('mode').innerHTML = API_URL ? (S.user ? '<button class="lo" id="logout">Выйти из аккаунта</button>' + (NATIVE ? `<br>версия ${esc(WEB_VERSION)}` : '') : '') : 'Локальный режим: данные хранятся только на этом устройстве.';
+  $('mode').innerHTML = API_URL ? (S.user ? (NATIVE ? `версия ${esc(WEB_VERSION)}` : '') : '') : 'Локальный режим: данные хранятся только на этом устройстве.';
   $('qc').hidden = !ui.q;
   syncBack();
   if (!newsDone && !$('app').hidden) { newsDone = true; setTimeout(showNews, 500); }
@@ -569,9 +569,8 @@ $('main').addEventListener('click', e => {
   const t = e.target.closest('[data-e]'); if (t) return openForm(t.dataset.e);
   if (e.target.id === 'seed') { e.target.disabled = true; fetch('data.json').then(r => r.json()).then(items => run('import', {items: items.map(clean), mode: 'merge'})).catch(x => toast('Не удалось загрузить список: ' + x.message)); }
 });
-$('mode').addEventListener('click', e => {
-  if (e.target.id === 'logout') { try { google.accounts.id.disableAutoSelect(); } catch (x) {} if (NATIVE) GA().signOut().catch(() => {}); token = null; tokenExp = 0; ls.set('apteka-tok', null); ls.set('apteka-cache', null); S = {user: '', items: [], log: []}; showGate('Вы вышли. Войдите снова, когда понадобится.'); }
-});
+function doLogout() { try { google.accounts.id.disableAutoSelect(); } catch (x) {} if (NATIVE) GA().signOut().catch(() => {}); token = null; tokenExp = 0; ls.set('apteka-tok', null); ls.set('apteka-cache', null); S = {user: '', items: [], log: []}; showGate('Вы вышли. Войдите снова, когда понадобится.'); }
+
 $('add').addEventListener('click', () => ui.view === 'docs' ? startScan() : openForm(null));
 $('add2').addEventListener('click', () => openForm(null));
 $('f-stock').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ui.fstock = b.dataset.s; segs(); } });
@@ -646,7 +645,7 @@ function docChips() {
 let popPick = null;
 function openPop(anchor, items, cur, pick) {
   const m = $('pop'), r = anchor.getBoundingClientRect();
-  m.innerHTML = items.map(([v, l, c]) => `<button data-pv="${esc(v)}" class="${v === cur ? 'on' : ''}"><span>${esc(l)}</span>${c !== undefined ? `<i>${c}</i>` : ''}</button>`).join('');
+  m.innerHTML = items.map(([v, l, c, k]) => `<button data-pv="${esc(v)}" class="${v === cur ? 'on' : ''} ${k || ''}"><span>${esc(l)}</span>${c !== undefined ? `<i>${c}</i>` : ''}</button>`).join('');
   m.hidden = false; popPick = pick;
   const w = Math.max(r.width, 200), left = Math.min(r.left + scrollX, scrollX + innerWidth - w - 8);
   m.style.minWidth = w + 'px'; m.style.left = Math.max(8, left) + 'px'; m.style.top = (r.bottom + scrollY + 6) + 'px';
@@ -655,11 +654,17 @@ const closePop = () => { $('pop').hidden = true; popPick = null; $('who').classL
 $('pop').addEventListener('click', e => { const b = e.target.closest('[data-pv]'); if (!b) return; const f = popPick; closePop(); if (f) f(b.dataset.pv); });
 document.addEventListener('click', e => { if (!$('pop').hidden && !e.target.closest('#pop') && !e.target.closest('[data-dd]') && !e.target.closest('#who')) closePop(); }, true);
 addEventListener('scroll', () => { if (!$('pop').hidden) closePop(); }, {passive: true});
+function askLogout() {
+  ui.delDoc = null; ui.confirmFn = doLogout;
+  $('dH').textContent = 'Выйти из аккаунта?'; $('dok').textContent = 'Выйти'; $('dcancel').textContent = 'Остаться';
+  $('dname').textContent = `Вы вошли как ${who(S.user)}. После выхода нужно будет снова выбрать свой Google-аккаунт.`;
+  $('dveil').classList.add('open'); syncBack();
+}
 $('who').addEventListener('click', e => {
-  if (ui.view !== 'docs') return;
   if (!$('pop').hidden) return closePop();
-  const all = S.docs || [];
-  openPop($('who'), PEOPLE.map(p => [p, p, all.filter(d => d.person === p).length]), curPerson(), v => { ui.dperson = v; scrollTo(0, 0); render(); });
+  const all = S.docs || [], out = ['__out', 'Выйти из аккаунта', undefined, 'out'];
+  const items = ui.view === 'docs' ? [...PEOPLE.map(p => [p, p, all.filter(d => d.person === p).length]), out] : [out];
+  openPop($('who'), items, ui.view === 'docs' ? curPerson() : '', v => { if (v === '__out') return askLogout(); ui.dperson = v; scrollTo(0, 0); render(); });
   $('who').classList.add('open');
 });
 $('quick').addEventListener('click', e => {
@@ -1057,6 +1062,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-13h', date: '13 декабря', items: ['«Выйти из аккаунта» переехал в меню имени (нажмите на своё имя справа вверху) и теперь спрашивает подтверждение']},
   {id: '2026-12-13g', date: '13 декабря', items: ['Аккуратная подсказка после удаления: по центру название, статус и кнопка «Отменить удаление»']},
   {id: '2026-12-13f', date: '13 декабря', items: ['После «Сохранить» окно сразу закрывается: документ сохраняется в фоне (серая строка с кружком), а вы уже можете сканировать следующий', 'Если сохранение не удалось, на строке появится ⚠️ — нажмите, чтобы повторить']},
   {id: '2026-12-13e', date: '13 декабря', items: ['В «Анализах» кнопка «Добавить» раскрывается в две: «Сканировать» и «Выбрать файл»', 'Готовый скан можно выбрать откуда угодно: из папок телефона, загрузок или Google Диска — PDF или фото; приложение распознает его и сохранит так же, как новый']},
