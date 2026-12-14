@@ -244,6 +244,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <dl class="dl" id="x-dl"></dl>
   <button type="button" class="btn chkok" id="x-ok" hidden>✓ Проверено, убрать метку</button>
   <div class="acts xacts"><button type="button" class="btn pri" id="x-open">Открыть</button><button type="button" class="btn" id="x-share">Поделиться</button><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
+  <div class="dprev" id="x-prev" style="margin-top:14px"></div>
 </div></div>
 
 <div class="veil" id="nveil"><div class="sheet">
@@ -813,6 +814,7 @@ $('pick').addEventListener('change', async e => {
     const pdf = f.type === 'application/pdf';
     d.src = f; d.srcMime = f.type || 'application/pdf';
     setPrev(d, pdf ? [] : [f]);
+    if (pdf) pdfFirstPage(f, prevW()).then(r => { if (draft === d) { setPrev(d, [r.img]); d.prevPdf = true; } }).catch(() => {});
     let ocr = [];
     if (pdf) { if (f.size < 8e6) ocr = [{data: await b64(f), mime: f.type}]; } else ocr = [await shrink(f).catch(async () => ({data: await b64(f), mime: f.type}))];
     upload(d, {ocr});
@@ -941,7 +943,7 @@ function setPrev(d, imgs) {
 }
 $('d-prev').addEventListener('click', async e => {
   const t = e.target.closest('[data-pi]'), d = draft; if (!t || !d) return;
-  const pdf = t.dataset.pi === 'pdf', blob = pdf ? d.src : d.prevImgs[+t.dataset.pi], mime = pdf ? 'application/pdf' : (blob.type || 'image/jpeg');
+  const pdf = t.dataset.pi === 'pdf' || d.prevPdf, blob = pdf ? d.src : d.prevImgs[+t.dataset.pi], mime = pdf ? 'application/pdf' : (blob.type || 'image/jpeg');
   if (SCAN) { try { await SCAN.open({data: await b64(blob), name: pdf ? 'скан.pdf' : 'скан.jpg', mime, share: false}); } catch (x) { toast(x.message); } return; }
   window.open(pdf ? URL.createObjectURL(blob) : prevUrls[+t.dataset.pi], '_blank');
 });
@@ -1073,6 +1075,35 @@ async function docSubmit(e) {
 }
 /* Новый документ: собираем PDF (распечатка текста + скан) и загружаем одним файлом. */
 let pdfLib = null;
+// Превью PDF: первая страница рисуется в картинку (pdf.js лежит рядом с приложением).
+let pdfJs = null;
+const loadPdfJs = () => pdfJs ||= import('./pdfjs/pdf.min.js').then(m => { m.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.min.js'; return m; }).catch(e => { pdfJs = null; throw e; });
+async function pdfFirstPage(blob, width) {
+  const P = await loadPdfJs(), doc = await P.getDocument({data: new Uint8Array(await blob.arrayBuffer())}).promise;
+  const pg = await doc.getPage(1), v0 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: Math.min(3, width / v0.width)});
+  const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await pg.render({canvasContext: ctx, viewport: vp}).promise;
+  const n = doc.numPages; doc.destroy();
+  return {img: await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85)), pages: n};
+}
+const prevW = () => Math.min(1400, Math.round(Math.min(innerWidth, 600) * (devicePixelRatio || 1)));
+const xPrevCache = new Map();
+async function showDocPrev(d) {
+  const box = $('x-prev'), id = d.id;
+  const draw = c => { if (ui.docId === id) box.innerHTML = `<div class="cap">${c.pages > 1 ? `Страница 1 из ${c.pages}` : 'Документ'} — нажмите, чтобы открыть</div><img src="${c.url}" data-xp="1" alt="Документ">`; };
+  if (xPrevCache.has(id)) return draw(xPrevCache.get(id));
+  box.innerHTML = '<div class="cap"><span class="spin"></span>Загружаю превью…</div>';
+  try {
+    const f = await remote('docFile', {id}), blob = fromB64(f.data, f.mime);
+    let c;
+    if (/pdf/.test(f.mime)) { const r = await pdfFirstPage(blob, prevW()); c = {url: URL.createObjectURL(r.img), pages: r.pages}; }
+    else c = {url: URL.createObjectURL(blob), pages: 1};
+    if (xPrevCache.size > 12) { const [k, v] = xPrevCache.entries().next().value; URL.revokeObjectURL(v.url); xPrevCache.delete(k); }
+    xPrevCache.set(id, c); draw(c);
+  } catch (e) { if (ui.docId === id) box.innerHTML = ''; }
+}
+$('x-prev').addEventListener('click', e => { if (e.target.closest('[data-xp]')) docFile(ui.docId, false); });
 const loadPdfLib = () => pdfLib ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = () => { pdfLib = null; rej(new Error('не загрузилась библиотека PDF')); }; document.head.appendChild(s); });
 // Скан сохраняем как есть; фото (JPEG/PNG) заворачиваем в PDF.
 // Все страницы — лист A4: скан/фото по ширине листа с полями, широкие картинки (снимок УЗИ) прижаты к верху.
@@ -1115,6 +1146,7 @@ function openDoc(id) {
   ui.docId = id; $('xT').textContent = d.title; $('x-ok').hidden = !d.check;
   const rows = [['Чей', d.person], ['Направление', specOf(d)], ['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Файл', d.name], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
   $('x-dl').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+  $('x-prev').innerHTML = ''; showDocPrev(d);
   $('xveil').classList.add('open'); syncBack();
 }
 async function docFile(id, share) {
@@ -1250,6 +1282,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-15a', date: '15 декабря', items: ['В карточке документа видна его первая страница — нажмите на неё, чтобы открыть целиком', 'При добавлении PDF-файла в форме тоже видна первая страница']},
   {id: '2026-12-14j', date: '14 декабря', items: ['Новый цвет приложения — лазурный (идея Марины)', 'Выделенный документ в тёмной теме больше не бледнеет']},
   {id: '2026-12-14h', date: '14 декабря', items: ['В карточке документа с меткой «Проверить» есть кнопка «✓ Проверено» — метка снимается', 'Метка «Проверить» больше не съезжает вправо на длинных названиях', 'При загрузке пачкой понимаются даты в именах файлов вроде 08-29-25']},
   {id: '2026-12-14g', date: '14 декабря', items: ['Ссылка «Убрать первую страницу» в карточке документа убрана — распечаток больше нет', 'Все страницы документа теперь листы A4: скан и фото ровно по ширине листа, широкие снимки (например, УЗИ) прижаты к верху', 'При добавлении документа под полями виден сам скан — нажмите на него, чтобы приблизить и проверить дату и остальное']},
