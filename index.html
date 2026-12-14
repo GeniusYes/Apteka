@@ -906,14 +906,33 @@ async function docSubmit(e) {
 let pdfLib = null;
 const loadPdfLib = () => pdfLib ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = () => { pdfLib = null; rej(new Error('не загрузилась библиотека PDF')); }; document.head.appendChild(s); });
 // Скан сохраняем как есть; фото (JPEG/PNG) заворачиваем в PDF.
+// Все страницы — лист A4: скан/фото по ширине листа с полями, широкие картинки (снимок УЗИ) прижаты к верху.
+const A4W = 595.28, A4H = 841.89, PM = 20;
+function a4Fit(w, h) {
+  const k = Math.min((A4W - 2 * PM) / w, (A4H - 2 * PM) / h), W = w * k, H = h * k;
+  return {x: (A4W - W) / 2, y: w > h ? A4H - PM - H : (A4H - H) / 2, width: W, height: H};
+}
 async function buildPdf(d) {
   const main = d.src, mime = d.srcMime;
-  if (!/^image\/(jpeg|png)$/.test(mime)) return {data: await b64(main), mime};
-  const P = await loadPdfLib(), out = await P.PDFDocument.create();
-  const bytes = await main.arrayBuffer(), img = mime === 'image/png' ? await out.embedPng(bytes) : await out.embedJpg(bytes);
-  const k = Math.min(1, 595 / img.width, 842 / img.height), w = img.width * k, h = img.height * k;
-  out.addPage([w, h]).drawImage(img, {x: 0, y: 0, width: w, height: h});
-  return {data: await b64(new Blob([await out.save()], {type: 'application/pdf'})), mime: 'application/pdf'};
+  const isImg = /^image\/(jpeg|png)$/.test(mime);
+  if (!isImg && mime !== 'application/pdf') return {data: await b64(main), mime};
+  try {
+    const P = await loadPdfLib(), out = await P.PDFDocument.create(), bytes = await main.arrayBuffer();
+    if (isImg) {
+      const img = mime === 'image/png' ? await out.embedPng(bytes) : await out.embedJpg(bytes);
+      out.addPage([A4W, A4H]).drawImage(img, a4Fit(img.width, img.height));
+    } else {
+      const src = await P.PDFDocument.load(bytes, {ignoreEncryption: true});
+      for (const i of src.getPageIndices()) {
+        const pg = src.getPage(i), {width: w, height: h} = pg.getSize();
+        // Уже A4 (как у электронных документов) или повёрнутая страница — оставляем как есть.
+        if (pg.getRotation().angle || Math.abs(w - A4W) < 20 && Math.abs(h - A4H) < 20) { const [c] = await out.copyPages(src, [i]); out.addPage(c); continue; }
+        const [e] = await out.embedPages([pg]);
+        out.addPage([A4W, A4H]).drawPage(e, a4Fit(w, h));
+      }
+    }
+    return {data: await b64(new Blob([await out.save()], {type: 'application/pdf'})), mime: 'application/pdf'};
+  } catch (e) { return {data: await b64(main), mime}; }
 }
 let upN = 0;
 function saveNew(d, doc) {
@@ -1071,6 +1090,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-14c', date: '14 декабря', items: ['Все страницы документа теперь листы A4: скан и фото ровно по ширине листа, широкие снимки (например, УЗИ) прижаты к верху']},
   {id: '2026-12-14b', date: '14 декабря', items: ['Убрана печатная распечатка первой страницей: документ сохраняется ровно так, как отсканирован']},
   {id: '2026-12-13h', date: '13 декабря', items: ['«Выйти из аккаунта» переехал в меню имени (нажмите на своё имя справа вверху) и теперь спрашивает подтверждение']},
   {id: '2026-12-13g', date: '13 декабря', items: ['Аккуратная подсказка после удаления: по центру название, статус и кнопка «Отменить удаление»']},
