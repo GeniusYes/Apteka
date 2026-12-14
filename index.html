@@ -218,10 +218,6 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <label class="fld"><span>Клиника или лаборатория</span><input id="d-clinic"></label>
   <label class="fld"><span>Врач</span><input id="d-doctor"></label>
   <label class="fld"><span>Заметка</span><textarea id="d-notes" placeholder="Например, норма / повторить через полгода"></textarea></label>
-  <div id="d-ocr" hidden>
-    <label class="chk"><input type="checkbox" id="d-clean" checked> Первой страницей — чистая распечатка текста</label>
-    <details class="ocr"><summary>Распознанный текст (можно поправить)</summary><textarea id="d-text" rows="10"></textarea></details>
-  </div>
   <div class="acts"><button type="button" class="btn" id="d-cancel">Отмена</button><button class="btn pri" type="submit" id="d-save">Сохранить</button></div>
 </form></div>
 
@@ -229,6 +225,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <h2 id="xT"></h2>
   <dl class="dl" id="x-dl"></dl>
   <div class="acts xacts"><button type="button" class="btn pri" id="x-open">Открыть</button><button type="button" class="btn" id="x-share">Поделиться</button><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
+  <p style="text-align:center;margin:8px 0 0"><button type="button" class="lo" id="x-strip" hidden>Убрать первую страницу (распечатку)</button></p>
 </div></div>
 
 <div class="veil" id="nveil"><div class="sheet">
@@ -718,7 +715,7 @@ async function upPump() {
   if (upBusy) return; const j = upQ.find(x => !x.err); if (!j) return;
   upBusy = true; ui.pending++; setSync();
   try {
-    const f = await buildPdf(j.d, j.doc, j.text, j.clean);
+    const f = await buildPdf(j.d);
     S = await remote('docSave', {doc: j.doc, data: f.data, mime: f.mime}); ls.set('apteka-cache', S); ui.err = '';
     upQ.splice(upQ.indexOf(j), 1);
     toast(`${j.doc.title}\nсохранён: ${j.doc.person}, ${j.doc.date.slice(0, 4)} год`);
@@ -813,7 +810,7 @@ function openDocForm(d) {
   $('dtypes').innerHTML = DTYPES.map(x => `<option value="${esc(x)}">`).join('');
   $('d-spec').innerHTML = SPEC_NAMES.map(x => `<option>${esc(x)}</option>`).join('');
   $('d-spec').value = d.isNew ? (ui.dspec || 'Другое') : specOf(d);
-  $('d-ocr').hidden = true; $('d-save').disabled = false; dSegs();
+  $('d-save').disabled = false; dSegs();
   $('sveil').classList.add('open'); syncBack();
 }
 const dSegs = () => $('d-person').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft && b.dataset.p === draft.person));
@@ -830,7 +827,6 @@ async function upload(d, payload) {
   if (draft !== d) return;
   d.uploading = false; d.text = r.text || '';
   const has = d.text.replace(/\s/g, '').length > 20;
-  $('d-text').value = d.text; $('d-ocr').hidden = !has; $('d-clean').checked = has && d.srcMime === 'application/pdf' || has && /^image\/(jpeg|png)$/.test(d.srcMime);
   fill(d, guessDoc(d.text));
   if (!has) return setDst(d, 'Текст не распознался' + (r.ocrError ? ' (' + esc(r.ocrError.slice(0, 80)) + ')' : '') + ', заполните поля сами.');
   setDst(d, 'Поля заполнены по ключевым словам, проверьте их.' + (SCAN ? ' <span class="spin"></span>Уточняю с Gemini Nano…' : ''));
@@ -909,31 +905,20 @@ async function docSubmit(e) {
 /* Новый документ: собираем PDF (распечатка текста + скан) и загружаем одним файлом. */
 let pdfLib = null;
 const loadPdfLib = () => pdfLib ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = () => { pdfLib = null; rej(new Error('не загрузилась библиотека PDF')); }; document.head.appendChild(s); });
-async function buildPdf(d, doc, text, clean) {
-  let main = d.src, mime = d.srcMime;
-  const imgOk = /^image\/(jpeg|png)$/.test(mime);
-  if (!clean && !imgOk) return {data: await b64(main), mime};
+// Скан сохраняем как есть; фото (JPEG/PNG) заворачиваем в PDF.
+async function buildPdf(d) {
+  const main = d.src, mime = d.srcMime;
+  if (!/^image\/(jpeg|png)$/.test(mime)) return {data: await b64(main), mime};
   const P = await loadPdfLib(), out = await P.PDFDocument.create();
-  if (clean) {
-    const c = await remote('docClean', {doc, text});
-    const cp = await P.PDFDocument.load(await fromB64(c.data, 'application/pdf').arrayBuffer());
-    (await out.copyPages(cp, cp.getPageIndices())).forEach(pg => out.addPage(pg));
-  }
-  if (mime === 'application/pdf') {
-    const sp = await P.PDFDocument.load(await main.arrayBuffer(), {ignoreEncryption: true});
-    (await out.copyPages(sp, sp.getPageIndices())).forEach(pg => out.addPage(pg));
-  } else if (imgOk) {
-    const bytes = await main.arrayBuffer(), img = mime === 'image/png' ? await out.embedPng(bytes) : await out.embedJpg(bytes);
-    const k = Math.min(1, 595 / img.width, 842 / img.height), w = img.width * k, h = img.height * k;
-    out.addPage([w, h]).drawImage(img, {x: 0, y: 0, width: w, height: h});
-  } else return {data: await b64(main), mime};
+  const bytes = await main.arrayBuffer(), img = mime === 'image/png' ? await out.embedPng(bytes) : await out.embedJpg(bytes);
+  const k = Math.min(1, 595 / img.width, 842 / img.height), w = img.width * k, h = img.height * k;
+  out.addPage([w, h]).drawImage(img, {x: 0, y: 0, width: w, height: h});
   return {data: await b64(new Blob([await out.save()], {type: 'application/pdf'})), mime: 'application/pdf'};
 }
 let upN = 0;
 function saveNew(d, doc) {
-  const text = $('d-text').value.trim(), clean = $('d-clean').checked && !$('d-ocr').hidden && text.replace(/\s/g, '').length > 20;
   draft = null; $('sveil').classList.remove('open'); syncBack();
-  upQ.unshift({n: String(++upN), d, doc, text, clean, err: false});
+  upQ.unshift({n: String(++upN), d, doc, err: false});
   upDraw(); upPump();
 }
 
@@ -942,6 +927,8 @@ function openDoc(id) {
   ui.docId = id; $('xT').textContent = d.title;
   const rows = [['Чей', d.person], ['Направление', specOf(d)], ['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Файл', d.name], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
   $('x-dl').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+  // Распечатку первой страницей приложение делало до 14.12.2026: владелец может её убрать.
+  $('x-strip').hidden = !(S.isOwner && d.by && d.at && d.at < '2026-12-15');
   $('xveil').classList.add('open'); syncBack();
 }
 async function docFile(id, share) {
@@ -996,6 +983,28 @@ $('x-edit').addEventListener('click', () => {
   const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
   $('xveil').classList.remove('open'); draft = {...d, isNew: false, touched: {}}; openDocForm(draft);
 });
+$('x-strip').addEventListener('click', () => {
+  const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
+  $('xveil').classList.remove('open'); ui.delDoc = null;
+  ui.confirmFn = () => stripFirst(d);
+  $('dH').textContent = 'Убрать первую страницу?'; $('dok').textContent = 'Убрать'; $('dcancel').textContent = 'Не трогать';
+  $('dname').textContent = `Из «${d.title}» (${d.person}, ${fmtD(d.date)}) пропадёт первая страница с печатной распечаткой, сам скан останется. Прежний вариант файла сохранится в истории версий Google Диска.`;
+  $('dveil').classList.add('open'); syncBack();
+});
+async function stripFirst(d) {
+  toast(`${d.title}\nубираю первую страницу…`, false, 60000);
+  try {
+    const f = await remote('docFile', {id: d.id});
+    if (f.mime !== 'application/pdf') throw new Error('это не PDF');
+    const P = await loadPdfLib(), doc = await P.PDFDocument.load(await fromB64(f.data, f.mime).arrayBuffer(), {ignoreEncryption: true});
+    const n = doc.getPageCount(), res = doc.getPage(0).node.Resources();
+    // Страница-распечатка — текстовая (со шрифтами); страница скана — картинка. Если первая страница не текст, ничего не трогаем.
+    if (n < 2 || !(res && res.get(P.PDFName.of('Font')))) return toast(`${d.title}\nраспечатки нет, первая страница — сам скан`);
+    doc.removePage(0);
+    await remote('docPut', {id: d.id, data: await b64(new Blob([await doc.save()], {type: 'application/pdf'}))});
+    toast(`${d.title}\nпервая страница убрана`);
+  } catch (e) { toast(`${d.title}\nне получилось: ${e.message}`); }
+}
 $('x-del').addEventListener('click', () => {
   const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
   $('xveil').classList.remove('open'); ui.delDoc = d.id;
@@ -1062,6 +1071,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-14b', date: '14 декабря', items: ['Убрана печатная распечатка первой страницей: документ сохраняется ровно так, как отсканирован']},
   {id: '2026-12-13h', date: '13 декабря', items: ['«Выйти из аккаунта» переехал в меню имени (нажмите на своё имя справа вверху) и теперь спрашивает подтверждение']},
   {id: '2026-12-13g', date: '13 декабря', items: ['Аккуратная подсказка после удаления: по центру название, статус и кнопка «Отменить удаление»']},
   {id: '2026-12-13f', date: '13 декабря', items: ['После «Сохранить» окно сразу закрывается: документ сохраняется в фоне (серая строка с кружком), а вы уже можете сканировать следующий', 'Если сохранение не удалось, на строке появится ⚠️ — нажмите, чтобы повторить']},

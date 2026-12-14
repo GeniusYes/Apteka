@@ -28,7 +28,7 @@ var DRAFT_PREFIX = '_скан ';                     // загруженный, 
 var DOCS_CACHE_SEC = 600;
 
 function doGet() {
-  return json_({ok: true, app: 'apteka', v: 4});
+  return json_({ok: true, app: 'apteka', v: 5});
 }
 
 function doPost(e) {
@@ -368,7 +368,16 @@ function docsRoute_(user, action, p) {
     });
     return {text: tx.slice(0, 20000), ocrError: er};
   }
-  if (action === 'docClean') return {data: Utilities.base64Encode(cleanPdf_(cleanDoc_(p.doc || {}), String(p.text || '')))};
+  if (action === 'docPut') {
+    // Замена содержимого PDF (имя и описание остаются). Только владелец; нужно для разовой чистки старых файлов.
+    if (user !== owner_()) throw new Error('Только владелец');
+    var pf = docFile_(p.id, false).file;
+    var up = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + pf.getId() + '?uploadType=media', {method: 'patch', contentType: 'application/pdf',
+      payload: Utilities.base64Decode(p.data), headers: {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions: true});
+    if (up.getResponseCode() !== 200) throw new Error('Не заменился файл: ' + up.getResponseCode());
+    CacheService.getScriptCache().remove('docs');
+    return {ok: true};
+  }
   if (action === 'docUpload') {
     var mime = /^(application\/pdf|image\/(jpeg|png|webp|heic))$/.test(p.mime || '') ? p.mime : 'application/pdf';
     var ext = {'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic'}[mime];
@@ -419,33 +428,5 @@ function docsRoute_(user, action, p) {
     return view_(user, db);
   } finally {
     lock.releaseLock();
-  }
-}
-
-/** Чистая распечатка распознанного текста: HTML → Google Документ → PDF (средствами Диска). */
-function cleanPdf_(d, text) {
-  var e = function (x) { return String(x || '').replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
-  var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.date), date = dm ? dm[3] + '.' + dm[2] + '.' + dm[1] : '';
-  var meta = [d.person, date, d.clinic, d.doctor].filter(String).map(e).join(' &nbsp;·&nbsp; ');
-  var body = text.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().split('\n')
-    .map(function (l) { return l.trim() ? '<p>' + e(l) + '</p>' : '<p>&nbsp;</p>'; }).join('');
-  var html = '<html><head><meta charset="utf-8"><style>body{font-family:Arial;font-size:11pt;line-height:1.3}' +
-    'h1{font-size:18pt;margin:0 0 4pt}p{margin:0}.m{color:#555555;font-size:10pt}.n{color:#888888;font-size:8pt}</style></head><body>' +
-    '<h1>' + e(d.title) + '</h1><p class="m">' + meta + '</p><hr>' + body +
-    '<hr><p class="n">Распечатка текста, распознанного со скана автоматически, возможны ошибки. Подписи и печати есть на скане оригинала на следующих страницах.</p></body></html>';
-  var auth = {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()}, b = 'starmed' + Date.now();
-  var payload = Utilities.newBlob('--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
-    JSON.stringify({name: 'starmed-clean', mimeType: 'application/vnd.google-apps.document'}) +
-    '\r\n--' + b + '\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n' + html + '\r\n--' + b + '--').getBytes();
-  var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
-    method: 'post', contentType: 'multipart/related; boundary=' + b, payload: payload, headers: auth, muteHttpExceptions: true});
-  if (r.getResponseCode() !== 200) throw new Error('Распечатка ' + r.getResponseCode());
-  var id = JSON.parse(r.getContentText()).id;
-  try {
-    var pdf = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=application/pdf', {headers: auth, muteHttpExceptions: true});
-    if (pdf.getResponseCode() !== 200) throw new Error('Распечатка PDF ' + pdf.getResponseCode());
-    return pdf.getBlob().getBytes();
-  } finally {
-    UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id, {method: 'delete', headers: auth, muteHttpExceptions: true});
   }
 }
