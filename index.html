@@ -225,6 +225,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <h2 id="xT"></h2>
   <dl class="dl" id="x-dl"></dl>
   <div class="acts xacts"><button type="button" class="btn pri" id="x-open">Открыть</button><button type="button" class="btn" id="x-share">Поделиться</button><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
+  <p style="text-align:center;margin:8px 0 0"><button type="button" class="lo" id="x-strip" hidden>Убрать первую страницу (распечатку)</button></p>
 </div></div>
 
 <div class="veil" id="nveil"><div class="sheet">
@@ -926,6 +927,8 @@ function openDoc(id) {
   ui.docId = id; $('xT').textContent = d.title;
   const rows = [['Чей', d.person], ['Направление', specOf(d)], ['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Файл', d.name], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
   $('x-dl').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+  // Распечатку первой страницей приложение делало до 14.12.2026: владелец может её убрать.
+  $('x-strip').hidden = !(S.isOwner && d.by && d.at && d.at < '2026-12-15');
   $('xveil').classList.add('open'); syncBack();
 }
 async function docFile(id, share) {
@@ -980,6 +983,28 @@ $('x-edit').addEventListener('click', () => {
   const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
   $('xveil').classList.remove('open'); draft = {...d, isNew: false, touched: {}}; openDocForm(draft);
 });
+$('x-strip').addEventListener('click', () => {
+  const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
+  $('xveil').classList.remove('open'); ui.delDoc = null;
+  ui.confirmFn = () => stripFirst(d);
+  $('dH').textContent = 'Убрать первую страницу?'; $('dok').textContent = 'Убрать'; $('dcancel').textContent = 'Не трогать';
+  $('dname').textContent = `Из «${d.title}» (${d.person}, ${fmtD(d.date)}) пропадёт первая страница с печатной распечаткой, сам скан останется. Прежний вариант файла сохранится в истории версий Google Диска.`;
+  $('dveil').classList.add('open'); syncBack();
+});
+async function stripFirst(d) {
+  toast(`${d.title}\nубираю первую страницу…`, false, 60000);
+  try {
+    const f = await remote('docFile', {id: d.id});
+    if (f.mime !== 'application/pdf') throw new Error('это не PDF');
+    const P = await loadPdfLib(), doc = await P.PDFDocument.load(await fromB64(f.data, f.mime).arrayBuffer(), {ignoreEncryption: true});
+    const n = doc.getPageCount(), res = doc.getPage(0).node.Resources();
+    // Страница-распечатка — текстовая (со шрифтами); страница скана — картинка. Если первая страница не текст, ничего не трогаем.
+    if (n < 2 || !(res && res.get(P.PDFName.of('Font')))) return toast(`${d.title}\nраспечатки нет, первая страница — сам скан`);
+    doc.removePage(0);
+    await remote('docPut', {id: d.id, data: await b64(new Blob([await doc.save()], {type: 'application/pdf'}))});
+    toast(`${d.title}\nпервая страница убрана`);
+  } catch (e) { toast(`${d.title}\nне получилось: ${e.message}`); }
+}
 $('x-del').addEventListener('click', () => {
   const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
   $('xveil').classList.remove('open'); ui.delDoc = d.id;
