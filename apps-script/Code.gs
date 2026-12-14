@@ -28,7 +28,7 @@ var DRAFT_PREFIX = '_скан ';                     // загруженный, 
 var DOCS_CACHE_SEC = 600;
 
 function doGet() {
-  return json_({ok: true, app: 'apteka', v: 5});
+  return json_({ok: true, app: 'apteka', v: 6});
 }
 
 function doPost(e) {
@@ -277,7 +277,7 @@ function docInfo_(file, person) {
     date: m ? m[1] : Utilities.formatDate(file.getDateCreated(), TZ, 'yyyy-MM-dd'),
     title: (m ? m[2] : base).trim() || 'Документ',
     spec: meta.spec || '', clinic: meta.clinic || '', doctor: meta.doctor || '', notes: meta.notes || '',
-    by: meta.by || '', at: meta.at || ''
+    by: meta.by || '', at: meta.at || '', check: meta.check ? 1 : 0
   };
 }
 
@@ -341,7 +341,8 @@ function cleanDoc_(d) {
     person: PEOPLE.indexOf(d.person) >= 0 ? d.person : PEOPLE[0],
     title: t(d.title, 120).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Документ',
     date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
-    spec: t(d.spec, 40), clinic: t(d.clinic), doctor: t(d.doctor), notes: t(d.notes, 1000)
+    spec: t(d.spec, 40), clinic: t(d.clinic), doctor: t(d.doctor), notes: t(d.notes, 1000),
+    check: d.check ? 1 : 0  // загружен пачкой, ждёт проверки; при сохранении из формы метка снимается
   };
 }
 
@@ -412,7 +413,7 @@ function docsRoute_(user, action, p) {
         if (found.person !== d.person) f.moveTo(dest);
       }
       f.setName(uniqueName_(dest, d.date + ' ' + d.title + (ext_(f.getName()) || '.pdf'), f.getId()));
-      var meta = {spec: d.spec, clinic: d.clinic, doctor: d.doctor, notes: d.notes, by: user, at: stamp_()};
+      var meta = {spec: d.spec, clinic: d.clinic, doctor: d.doctor, notes: d.notes, check: d.check, by: user, at: stamp_()};
       Object.keys(meta).forEach(function (k) { if (!meta[k]) delete meta[k]; });
       f.setDescription(JSON.stringify(meta));
       log_(db, user, found.person ? 'Документ изменён' : 'Документ добавлен', d.date + ' ' + d.title, d.person);
