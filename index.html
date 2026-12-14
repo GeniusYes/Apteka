@@ -140,6 +140,9 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .dtag{white-space:nowrap;display:inline-block;font-size:12px;color:var(--mute);background:var(--soft);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px;font-weight:500}
 .dlist{background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .doc1{display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;overflow:hidden}
+.doc1.sel{background:#fdeaea}.doc1 .selc{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;color:#fff;font-weight:800}.doc1.sel .selc{background:var(--red);border-color:var(--red)}
+#selbar{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;display:none;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 16px;box-shadow:0 8px 28px rgba(0,0,0,.18);max-width:576px;margin:0 auto}
+#selbar b{flex:1;font-size:16px;white-space:nowrap}#selbar .btn{height:44px}body.selon #selbar{display:flex}body.selon #add,body.selon .fab{display:none}
 .doc1:last-child{border-bottom:0}.doc1.up{opacity:.5;cursor:default}.doc1.up.err{opacity:1;cursor:pointer}.doc1.up .spin{width:18px;height:18px}.doc1:active{background:var(--soft)}
 .doc1 b{font-weight:600;font-size:16px;flex:none;max-width:62%;overflow:hidden;text-overflow:ellipsis}
 .dsub{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -188,6 +191,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <div class="chips" id="chips"></div>
 </div></div>
 <main><div class="wrap" id="main"></div><p class="mode" id="mode"></p></main>
+<div id="selbar"><b id="selN">Выбрано: 0</b><button class="btn" id="selX" type="button">Отмена</button><button class="btn pri" id="selGo" type="button">Отправить</button></div>
 <button class="fab" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="addT">Добавить</span></button>
 <button class="fab f2" id="fabScan"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/></svg><span>Сканировать</span></button>
 <button class="fab f2" id="fabFile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span>Выбрать файл</span></button>
@@ -426,6 +430,7 @@ function kit() {
   return head + Object.keys(g).sort((a, b) => a.localeCompare(b, 'ru')).map(k => `<div class="grp"><span>${esc(k)}</span><span>${g[k].length}</span></div><div class="grid">` + g[k].sort((a, b) => a.name.localeCompare(b.name, 'ru')).map(x => card(x)).join('') + '</div>').join('');
 }
 function render() {
+  if (ui.view !== 'docs' && ui.sel) { ui.sel = null; document.body.classList.remove('selon'); }
   const dv = ui.view === 'docs';
   tiles(); if (dv) docChips(); else chips(); setSync();
   $('tiles').hidden = true;
@@ -516,6 +521,7 @@ addEventListener('popstate', () => {
   armed = false;
   const open = [...document.querySelectorAll('.veil.open')];
   if (open.length) { const v = open[open.length - 1]; v.classList.remove('open'); if (v.id === 'veil') ui.editing = null; if (v.id === 'sveil') dropDraft(); }
+  else if (ui.sel) { ui.sel = null; document.body.classList.remove('selon'); }
   else if (ui.q) { ui.q = ''; $('q').value = ''; $('q').blur(); }
   else if (ui.view === 'docs' && !(ui.cat || ui.stock || ui.quick)) { ui.view = 'kit'; scrollTo(0, 0); }
   else { ui.cat = ''; ui.stock = ''; ui.quick = ''; keepUi(); scrollTo(0, 0); }
@@ -710,7 +716,8 @@ const CLINIC_JUNK = cyr(/\b(ТОО|ГКП|РГП|АО|ИП|ООО|на ПХВ|н
 const shortClinic = c => String(c || '').replace(CLINIC_JUNK, ' ').replace(/[«»"“”]/g, '').replace(/\s+/g, ' ').trim();
 function docCard(d) {
   const sub = [fmtD(d.date), shortClinic(d.clinic)].filter(Boolean).join(' · ');
-  return `<article class="doc1" data-o="${esc(d.id)}"><span class="dic1">${dIcon(d.title)}</span><b>${esc(shortTitle(d.title))}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}</article>`;
+  const on = ui.sel && ui.sel.has(d.id), ic = ui.sel ? `<span class="selc">${on ? '✓' : ''}</span>` : `<span class="dic1">${dIcon(d.title)}</span>`;
+  return `<article class="doc1${on ? ' sel' : ''}" data-o="${esc(d.id)}">${ic}<b>${esc(shortTitle(d.title))}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}</article>`;
 }
 /* очередь сохранения: окно закрывается сразу, документ сохраняется в фоне, можно сканировать следующий */
 const upQ = []; let upBusy = false;
@@ -798,6 +805,61 @@ $('pick').addEventListener('change', async e => {
   } catch (x) { draftErr(d, x); }
 });
 
+/* ---- выделение нескольких документов долгим нажатием и отправка разом ---- */
+let lpT = 0, lpFired = false, lpXY = null;
+$('main').addEventListener('pointerdown', e => {
+  lpFired = false; const o = e.target.closest('.doc1[data-o]'); if (!o || ui.sel) return;
+  lpXY = [e.clientX, e.clientY]; clearTimeout(lpT);
+  lpT = setTimeout(() => { lpFired = true; ui.sel = new Set([o.dataset.o]); selDraw(); if (navigator.vibrate) navigator.vibrate(20); }, 480);
+});
+const lpStop = () => clearTimeout(lpT);
+$('main').addEventListener('pointermove', e => { if (lpXY && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 10) lpStop(); });
+['pointerup', 'pointercancel', 'scroll'].forEach(t => addEventListener(t, lpStop, true));
+$('main').addEventListener('contextmenu', e => { if (e.target.closest('.doc1')) e.preventDefault(); });
+function selDraw() {
+  const n = ui.sel ? ui.sel.size : 0;
+  document.body.classList.toggle('selon', !!ui.sel);
+  $('selN').textContent = `Выбрано: ${n}`; $('selGo').disabled = !n;
+  if (ui.view === 'docs') $('main').innerHTML = docsHtml();
+}
+function selToggle(id) { ui.sel.has(id) ? ui.sel.delete(id) : ui.sel.add(id); selDraw(); }
+function selEnd() { ui.sel = null; selDraw(); }
+$('selX').addEventListener('click', selEnd);
+$('selGo').addEventListener('click', () => shareDocs([...ui.sel]));
+// Отправка: новый APK отдаёт файлы по отдельности; старый — одним PDF, склеенным из выбранных.
+async function shareDocs(ids) {
+  if (NATIVE && !SCAN) return toast('Чтобы отправлять файлы, установите новую версию приложения.');
+  const docs = ids.map(id => (S.docs || []).find(x => x.id === id)).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
+  toast(`Готовлю ${docs.length} ${plural(docs.length, 'файл', 'файла', 'файлов')}…`, null, 60000);
+  let files;
+  try { files = []; for (const d of docs) files.push(await remote('docFile', {id: d.id})); }
+  catch (e) { return toast('Не удалось загрузить файл: ' + e.message); }
+  $('toast').classList.remove('open');
+  try {
+    let sent = false;
+    if (SCAN && files.length > 1) { try { await SCAN.shareMany({files: files.map(f => ({data: f.data, name: f.name, mime: f.mime}))}); sent = true; } catch (e) { /* старый APK: одним файлом */ } }
+    if (!sent) {
+      const one = files.length === 1 ? files[0] : await mergePdf(files, `Документы ${docs[0].person}, ${files.length} шт.pdf`);
+      if (SCAN) await SCAN.open({data: one.data, name: one.name, mime: one.mime, share: true});
+      else {
+        const file = new File([fromB64(one.data, one.mime)], one.name, {type: one.mime});
+        if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], title: one.name}).catch(() => {});
+        else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = one.name; a.click(); }
+      }
+    }
+    selEnd();
+  } catch (e) { toast(e.message || 'Не получилось отправить'); }
+}
+async function mergePdf(files, name) {
+  const P = await loadPdfLib(), out = await P.PDFDocument.create();
+  for (const f of files) {
+    const bytes = await fromB64(f.data, f.mime).arrayBuffer();
+    if (/pdf/.test(f.mime)) { const src = await P.PDFDocument.load(bytes, {ignoreEncryption: true}); (await out.copyPages(src, src.getPageIndices())).forEach(pg => out.addPage(pg)); }
+    else { const img = /png/.test(f.mime) ? await out.embedPng(bytes) : await out.embedJpg(bytes); out.addPage([img.width, img.height]).drawImage(img, {x: 0, y: 0, width: img.width, height: img.height}); }
+  }
+  return {data: await b64(new Blob([await out.save()], {type: 'application/pdf'})), mime: 'application/pdf', name};
+}
+
 /* ---- черновик нового документа и форма ---- */
 let draft = null;
 function newDraft() {
@@ -828,7 +890,7 @@ function fill(d, g) {
   if (!g || draft !== d) return 0; let n = 0;
   if (g.person && PEOPLE.includes(g.person) && !d.touched.person) { d.person = g.person; n++; }
   if (g.clinic) g.clinic = clinicName(g.clinic);
-  for (const k of ['title', 'date', 'clinic', 'doctor']) if (g[k] && !/^\s*(n\/?a|none|null|нет|не указан\S*|неизвестно|-+)\s*$/i.test(g[k]) && !d.touched[k]) { d[k] = g[k]; $('d-' + k).value = g[k]; n++; }
+  for (const k of ['title', 'date', 'clinic', 'doctor', 'notes']) if (g[k] && !/^\s*(n\/?a|none|null|нет|не указан\S*|неизвестно|-+)\s*$/i.test(g[k]) && !d.touched[k]) { d[k] = g[k]; $('d-' + k).value = g[k]; n++; }
   if (!d.touched.spec) $('d-spec').value = autoSpec($('d-title').value, d.text);
   dSegs(); return n;
 }
@@ -844,7 +906,7 @@ async function upload(d, payload) {
   if (!SCAN) return;
   const n = await nanoGuess(d.text);
   if (draft !== d) return;
-  if (n) { fill(d, n); setDst(d, 'Готово (Gemini Nano), проверьте поля'); }
+  if (n) { const g0 = guessDoc(d.text); if (g0.lab) n.title = g0.title; fill(d, n); setDst(d, 'Готово (Gemini Nano), проверьте поля'); }
   else setDst(d, 'Готово, проверьте поля');
 }
 async function nanoGuess(text) {
@@ -860,6 +922,13 @@ async function nanoGuess(text) {
 }
 
 /* Правила по ключевым словам: чей документ, что это, дата, клиника, врач. */
+const ANALYTES = [
+  ['Витамин D', /витамин\s*[dд]\b|25\s*-?\s*\(?oh\)?|25-гидрокси|кальцидиол|холекальциферол/], ['Витамин B12', /витамин\s*[bв]\s*12|\b[bв]12\b|кобаламин/], ['Фолиевая кислота', /фолиев/],
+  ['ТТГ', /\bттг\b|\btsh\b|тиреотроп/], ['Т4 свободный', /\bт4\b|\bft4\b|тироксин/], ['Т3 свободный', /\bт3\b|\bft3\b|трийодтиронин/], ['Анти-ТПО', /\bтпо\b|тиреопероксид/],
+  ['ЛГ', /\bлг\b|\blh\b|лютеинизир/], ['ФСГ', /\bфсг\b|\bfsh\b|фолликулостим/], ['Пролактин', /пролактин/], ['Тестостерон', /тестостерон/],
+  ['Эстрадиол', /эстрадиол/], ['Прогестерон', /прогестерон/], ['Кортизол', /кортизол/], ['ДГЭА-С', /дгэа|dhea/], ['АМГ', /антимюллер|\bамг\b|\bamh\b/],
+  ['ПСА', /\bпса\b|\bpsa\b|простатспециф/], ['Ферритин', /ферритин/], ['Инсулин', /инсулин/], ['HbA1c', /гликир\S* гемоглобин|hba1c/], ['Гомоцистеин', /гомоцистеин/]
+];
 function guessDoc(text) {
   const raw = String(text || ''), t = norm(raw), g = {};
   const score = {'Евгений': (t.match(/евгени[йяюе]/g) || []).length, 'Марина': (t.match(cyr(/марин[аыеу]\b|стародубцева/g)) || []).length, 'Даниил': (t.match(cyr(/даниил|данил[ау]?\b/g)) || []).length};
@@ -877,6 +946,13 @@ function guessDoc(text) {
     [/прививк|вакцинац/, () => 'Прививки'], [/рецепт/, () => 'Рецепт'], [/справк/, () => 'Справка'], [/консультац|заключение|осмотр/, () => 'Заключение врача']
   ];
   const ty = T.find(([r]) => cyr(r).test(t)); if (ty) g.title = ty[1]();
+  // Отдельные анализы крови («Содержание гормонов» → «ЛГ, ФСГ, Пролактин»): называем документ по ним.
+  const an = ANALYTES.filter(([, r]) => cyr(r).test(t)).map(([n]) => n);
+  if (an.length && !(g.title && /^(УЗИ|МРТ|КТ|Рентген|ЭКГ|ЭхоКГ|Флюорография|Спермограмма|Выписка|ОАК|ОАМ|Биохимия крови|Коагулограмма|Заключение врача)/.test(g.title))) {
+    g.title = an.length <= 4 ? an.join(', ') : an.slice(0, 3).join(', ') + ' и ещё ' + (an.length - 3);
+    if (an.length > 4) g.notes = 'Анализы: ' + an.join(', ');
+    g.lab = true;
+  }
   const dates = []; let m; const re = /(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4}|\d{2})\b|\b(\d{4})-(\d{2})-(\d{2})\b/g;
   while ((m = re.exec(raw))) {
     if (/рожд|д\.\s?р\.?\s*$|г\.\s?р\.?\s*$/i.test(raw.slice(Math.max(0, m.index - 30), m.index))) continue;
@@ -989,7 +1065,10 @@ $('main').addEventListener('click', e => {
   if (e.target.closest('#scan')) return startScan();
   if (e.target.closest('#allyears')) { ui.dyear = ''; return render(); }
   const u = e.target.closest('[data-u]'); if (u) return upTap(u.dataset.u);
-  const o = e.target.closest('[data-o]'); if (o) openDoc(o.dataset.o);
+  const o = e.target.closest('[data-o]'); if (!o) return;
+  if (lpFired) { lpFired = false; return; }
+  if (ui.sel) return selToggle(o.dataset.o);
+  openDoc(o.dataset.o);
 });
 $('d-notes').addEventListener('input', e => { const t = e.target; t.style.height = '40px'; t.style.height = Math.min(t.scrollHeight + 2, 160) + 'px'; });
 $('d-person').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && draft) { draft.person = b.dataset.p; draft.touched.person = true; dSegs(); } });
@@ -1092,6 +1171,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-14f', date: '14 декабря', items: ['Анализы крови называются по тому, что в них сдано: «Витамин D», «ЛГ, ФСГ, Пролактин, Тестостерон» вместо общего «Содержание гормонов»', 'Долгое нажатие на документ включает выделение: отметьте несколько и нажмите «Отправить», например, чтобы переслать врачу']},
   {id: '2026-12-14d', date: '14 декабря', items: ['Если приложение не узнало документ, «Сохранить» больше не открывает непонятный список: поле «Что это» подсвечивается и подсказывает, что вписать', 'Клиника подписывается коротко, по названию в кавычках: «LN CLINIC», «КДЛ Олимп»', 'Окно нового документа стало компактнее: всё, включая «Сохранить», помещается на экране']},
   {id: '2026-12-14b', date: '14 декабря', items: ['Убрана печатная распечатка первой страницей: документ сохраняется ровно так, как отсканирован']},
   {id: '2026-12-13h', date: '13 декабря', items: ['«Выйти из аккаунта» переехал в меню имени (нажмите на своё имя справа вверху) и теперь спрашивает подтверждение']},
