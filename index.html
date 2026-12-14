@@ -146,9 +146,10 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 #selbar b{flex:1;font-size:16px;white-space:nowrap}#selbar .btn{height:44px}body.selon #selbar{display:flex}body.selon #add,body.selon .fab{display:none}
 .doc1 .tochk{flex:none;margin-left:auto;font-size:12px;font-weight:700;color:#8a5a00;background:#ffe9b0;border-radius:8px;padding:3px 8px}
 .chkbar{display:block;width:100%;margin:0 0 10px;padding:10px 14px;border:0;border-radius:12px;background:#ffe9b0;color:#6b4500;font-weight:700;font-size:15px;text-align:left}
+.chkok{display:block;width:100%;margin:0 0 10px;background:#ffe9b0;border-color:#f0d07a;color:#6b4500}
 .chkbar.on{background:#f5c542;color:#3d2800}
 .doc1:last-child{border-bottom:0}.doc1.up{opacity:.5;cursor:default}.doc1.up.err{opacity:1;cursor:pointer}.doc1.up .spin{width:18px;height:18px}.doc1:active{background:var(--soft)}
-.doc1 b{font-weight:600;font-size:16px;flex:none;max-width:62%;overflow:hidden;text-overflow:ellipsis}
+.doc1 b{font-weight:600;font-size:16px;flex:0 1 auto;min-width:0;max-width:62%;overflow:hidden;text-overflow:ellipsis}
 .dsub{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .dic1{font-size:17px;width:22px;text-align:center;flex:none}
 .pgrp{font:700 17px/1.2 Unbounded,sans-serif;color:var(--ink);margin-top:26px}
@@ -241,6 +242,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 <div class="veil" id="xveil"><div class="sheet">
   <h2 id="xT"></h2>
   <dl class="dl" id="x-dl"></dl>
+  <button type="button" class="btn chkok" id="x-ok" hidden>✓ Проверено, убрать метку</button>
   <div class="acts xacts"><button type="button" class="btn pri" id="x-open">Открыть</button><button type="button" class="btn" id="x-share">Поделиться</button><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
 </div></div>
 
@@ -890,6 +892,11 @@ function fileMeta(name) {
   let b = String(name || '').replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[_]+/g, ' ').trim(), date = '';
   const m = /(\d{4})[-.](\d{2})[-.](\d{2})|(\d{2})[-.](\d{2})[-.](\d{4})/.exec(b);
   if (m) { date = m[1] ? `${m[1]}-${m[2]}-${m[3]}` : `${m[6]}-${m[5]}-${m[4]}`; b = b.replace(m[0], ' '); if (!(date > '1990' && date <= todayStr())) date = ''; }
+  else { // короткая дата: 08-29-25 (месяц-день-год) или 29.08.25 (день.месяц.год)
+    const k = /\b(\d{2})[-.](\d{2})[-.](\d{2})\b/.exec(b);
+    if (k) { let [x, y] = [+k[1], +k[2]]; if (x <= 12 && (y > 12 || k[0].includes('-'))) [x, y] = [y, x];
+      const iso = `20${k[3]}-${p2(y)}-${p2(x)}`; if (y >= 1 && y <= 12 && x >= 1 && x <= 31 && iso <= todayStr()) date = iso; b = b.replace(k[0], ' '); }
+  }
   b = b.replace(/^[\s.,-]+|[\s.,-]+$/g, '').replace(/\s+/g, ' ');
   return {date, title: /^(img|scan|doc|photo|image|скан|dsc|pxl)?[\s\d-]*$/i.test(b) ? '' : b};
 }
@@ -901,7 +908,7 @@ async function batchGuess(j) {
   } catch (e) { /* не распозналось: остаются имя файла и метка «Проверить» */ }
   const g = guessDoc(text), doc = j.doc;
   if (g.person && PEOPLE.includes(g.person)) doc.person = g.person;
-  for (const k of ['title', 'date']) if (g[k] && (k !== 'title' || doc.title === 'Документ')) doc[k] = g[k];
+  for (const k of ['title', 'date']) if (g[k]) doc[k] = g[k];
   if (g.clinic) doc.clinic = clinicName(g.clinic);
   if (g.doctor) doc.doctor = g.doctor;
   if (g.notes) doc.notes = g.notes;
@@ -1105,7 +1112,7 @@ function saveNew(d, doc) {
 
 function openDoc(id) {
   const d = (S.docs || []).find(x => x.id === id); if (!d) return;
-  ui.docId = id; $('xT').textContent = d.title;
+  ui.docId = id; $('xT').textContent = d.title; $('x-ok').hidden = !d.check;
   const rows = [['Чей', d.person], ['Направление', specOf(d)], ['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Файл', d.name], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
   $('x-dl').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   $('xveil').classList.add('open'); syncBack();
@@ -1163,6 +1170,16 @@ $('dform').addEventListener('submit', docSubmit);
 $('d-cancel').addEventListener('click', closeAll);
 $('x-open').addEventListener('click', () => docFile(ui.docId, false));
 $('x-share').addEventListener('click', () => docFile(ui.docId, true));
+$('x-ok').addEventListener('click', async () => {
+  const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
+  $('xveil').classList.remove('open'); syncBack();
+  d.check = 0; render();
+  try {
+    S = await remote('docSave', {doc: {id: d.id, person: d.person, title: d.title, spec: d.spec || specOf(d), date: d.date, clinic: d.clinic, doctor: d.doctor, notes: d.notes}});
+    ls.set('apteka-cache', S); toast(`${d.title}\nпроверен`);
+  } catch (e) { d.check = 1; toast(`${d.title}\nне получилось: ${e.message}`); }
+  render();
+});
 $('x-edit').addEventListener('click', () => {
   const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
   $('xveil').classList.remove('open'); draft = {...d, isNew: false, touched: {}}; openDocForm(draft);
@@ -1233,6 +1250,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-14h', date: '14 декабря', items: ['В карточке документа с меткой «Проверить» есть кнопка «✓ Проверено» — метка снимается', 'Метка «Проверить» больше не съезжает вправо на длинных названиях', 'При загрузке пачкой понимаются даты в именах файлов вроде 08-29-25']},
   {id: '2026-12-14g', date: '14 декабря', items: ['Ссылка «Убрать первую страницу» в карточке документа убрана — распечаток больше нет', 'Все страницы документа теперь листы A4: скан и фото ровно по ширине листа, широкие снимки (например, УЗИ) прижаты к верху', 'При добавлении документа под полями виден сам скан — нажмите на него, чтобы приблизить и проверить дату и остальное']},
   {id: '2026-12-14f', date: '14 декабря', items: ['Анализы крови называются по тому, что в них сдано: «Витамин D», «ЛГ, ФСГ, Пролактин, Тестостерон» вместо общего «Содержание гормонов»', 'Долгое нажатие на документ включает выделение: отметьте несколько и нажмите «Отправить», например, чтобы переслать врачу']},
   {id: '2026-12-14e', date: '14 декабря', items: ['В «Выбрать файл» можно отметить сразу много старых документов (долгое нажатие на первый). Они распознаются и сохраняются сами, по одному', 'Такие документы помечены «Проверить», а наверху списка кнопка «Проверить: N документов» — откройте, допишите и сохраните, метка уйдёт', 'Исходные файлы не трогаются: в StarMed сохраняется копия']},
