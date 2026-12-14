@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>StarMed</title>
 <meta name="description" content="Семейная аптечка: список лекарств с поиском, остатками и общей базой на Google Диске.">
-<meta name="theme-color" content="#d7262e">
+<meta name="theme-color" content="#00c4e1">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--page:light-dark(#f4f5f7,#0d0e10);--ink:light-dark(#1b1d22,#eceef2);--mute:light-dark(#656a75,#9aa0ab);--line:light-dark(#e3e5e9,#2a2c32);--soft:light-dark(#f5f5f7,#1c1d21);--red:#d7262e;--red2:light-dark(#b81d25,#ef5a60);--amb:light-dark(#a25e00,#f0a63a);--ambbg:light-dark(#fff3df,#3a2a12);--okc:light-dark(#1f6b45,#6fd19c);--okbg:light-dark(#e6f4ec,#14301f);--nobg:light-dark(#eceef1,#2a2c32);--kid:light-dark(#2459c4,#8fb4ff);--kidbg:light-dark(#e8efff,#1b2540)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--page:light-dark(#f4f5f7,#0d0e10);--ink:light-dark(#1b1d22,#eceef2);--mute:light-dark(#656a75,#9aa0ab);--line:light-dark(#e3e5e9,#2a2c32);--soft:light-dark(#f5f5f7,#1c1d21);--red:#00c4e1;--on:#05323c;--red2:light-dark(#00788a,#4fd8ef);--dng:light-dark(#c62828,#ef5a60);--amb:light-dark(#a25e00,#f0a63a);--ambbg:light-dark(#fff3df,#3a2a12);--okc:light-dark(#1f6b45,#6fd19c);--okbg:light-dark(#e6f4ec,#14301f);--nobg:light-dark(#eceef1,#2a2c32);--kid:light-dark(#2459c4,#8fb4ff);--kidbg:light-dark(#e8efff,#1b2540)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 input[type=search]::-webkit-search-cancel-button{display:none}
@@ -23,7 +23,7 @@ body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 "Golos Text
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid #ffb400;outline-offset:2px}
-.lid{background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px));border-radius:0 0 22px 22px}
+.lid{background:var(--red);color:var(--on);padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px));border-radius:0 0 22px 22px}
 .wrap{max-width:1180px;margin:0 auto}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .cross{width:40px;height:40px;flex:none}
@@ -33,16 +33,16 @@ h1{font:700 clamp(22px,4vw,30px)/1.05 Unbounded,sans-serif;letter-spacing:-.02em
 .ttl h1{display:flex;align-items:center;gap:8px}.ttl h1 .dot{width:10px;height:10px;cursor:pointer}
 .hb.who.static svg{width:0!important;margin-left:0!important;opacity:0!important}
 .dot{width:8px;height:8px;border-radius:50%;background:#7dffb0;flex:none}.dot.busy{background:#ffd36b}.dot.err{background:#fff;box-shadow:0 0 0 2px #ffd36b}
-.hb{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.hb{background:rgba(255,255,255,.22);color:var(--on);border:0;border-radius:12px;height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
 .hb svg{width:20px;height:20px;flex:none}
 .hb.ico{width:44px;padding:0;justify-content:center}
-.hb.add{background:#fff;color:var(--red2)}
+.hb.add{background:#fff;color:#00788a}
 .hbs{display:flex;gap:8px;flex-wrap:wrap}
 .tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px}
-.tile{background:rgba(255,255,255,.13);border:0;border-radius:14px;padding:9px 10px 10px;color:#fff;text-align:left}
+.tile{background:rgba(255,255,255,.22);border:0;border-radius:14px;padding:9px 10px 10px;color:var(--on);text-align:left}
 .tile b{display:block;font:700 clamp(20px,5vw,28px)/1.1 Unbounded,sans-serif}
 .tile span{font-size:13px;opacity:.95}
-.tile.on{background:#fff;color:var(--red2)}
+.tile.on{background:#fff;color:#00788a}
 .bar{position:sticky;top:0;z-index:5;background:var(--page);padding:12px max(16px,env(safe-area-inset-left,0px)) 6px}
 .search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:0 12px}
 .search:focus-within{border-color:var(--red)}
@@ -53,7 +53,7 @@ h1{font:700 clamp(22px,4vw,30px)/1.05 Unbounded,sans-serif;letter-spacing:-.02em
 .chip{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 14px;height:38px;font-size:14px;white-space:nowrap}
 .chip i{font-style:normal;color:var(--mute);margin-left:6px;font-size:13px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip.on i{color:inherit;opacity:.7}
-.chip.q.on{background:var(--red);border-color:var(--red);color:#fff}
+.chip.q.on{background:var(--red);border-color:var(--red);color:var(--on)}
 main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area-inset-bottom,0px))}
 .shown{font-size:14px;color:var(--mute);margin:8px 0 4px}
 .grp{font:600 14px/1.2 "Golos Text",sans-serif;color:var(--mute);margin:20px 0 8px;display:flex;justify-content:space-between}
@@ -68,7 +68,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .kd{color:var(--kid);background:var(--kidbg)}
 .ps{color:var(--mute);font-size:14px;margin-top:3px}
 .nt{font-size:13px;color:var(--mute);margin-top:3px}
-.ex{font-size:13px;margin-top:3px;color:var(--amb);font-weight:600}.ex.bad{color:var(--red2)}
+.ex{font-size:13px;margin-top:3px;color:var(--amb);font-weight:600}.ex.bad{color:var(--dng)}
 .ft{display:flex;align-items:center;gap:6px;margin-top:8px}
 .ft .sp{flex:1}
 .pill{border:0;border-radius:999px;height:36px;padding:0 14px;font-size:14px;font-weight:600;white-space:nowrap}
@@ -77,15 +77,15 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .ib:hover{background:var(--soft)}.ib svg{width:19px;height:19px}
 .cat{font-size:12px;color:var(--mute);background:var(--soft);border-radius:6px;padding:2px 7px;align-self:flex-start;margin-bottom:4px}
 .empty{text-align:center;color:var(--mute);padding:48px 16px}
-.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--red);color:#fff;border:0;border-radius:18px;height:56px;padding:0 20px 0 16px;font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(215,38,46,.35)}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--red);color:var(--on);border:0;border-radius:18px;height:56px;padding:0 20px 0 16px;font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(0,150,175,.35)}
 .fab svg{width:22px;height:22px}#add{transition:opacity .15s,transform .15s}.fab.f2{width:184px;justify-content:flex-start;white-space:nowrap;opacity:0;pointer-events:none;transform:translateY(0) scale(.9);transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.3,1.2)}body.fab2on #add{opacity:0;pointer-events:none;transform:scale(.9)}body.fab2on #fabScan{opacity:1;pointer-events:auto;transform:translateY(-66px)}body.fab2on #fabFile{opacity:1;pointer-events:auto;transform:none}
 .panel{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:6px 16px;max-width:760px}
 .li{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
 .li:last-child{border-bottom:0}
 .li small{display:block;color:var(--mute);font-size:13px}
 .btn{border:1px solid var(--line);background:var(--soft);border-radius:12px;height:46px;padding:0 16px;font-weight:600}
-.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
-.btn.del{color:var(--red2);background:none}
+.btn.pri{background:var(--red);border-color:var(--red);color:var(--on)}
+.btn.del{color:var(--dng);background:none}
 .veil{position:fixed;inset:0;z-index:20;background:rgba(10,10,14,.45);display:none;align-items:flex-end;justify-content:center}
 .veil.open{display:flex}#dveil{z-index:25}
 .sheet{background:var(--bg);width:100%;max-width:600px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
@@ -114,7 +114,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:30;background:light-dark(rgba(28,29,33,.9),rgba(236,237,241,.94));color:var(--bg);border-radius:12px;padding:7px 14px;display:none;flex-direction:column;align-items:center;text-align:center;gap:6px;width:max-content;min-width:150px;max-width:min(300px,calc(100% - 48px));box-sizing:border-box;font-size:13px;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .toast.open{display:flex}
 .toast button{align-self:stretch;white-space:nowrap;background:light-dark(rgba(255,138,143,.2),rgba(214,40,48,.12));border:0;border-radius:8px;padding:0 14px;color:light-dark(#ff9ca0,#c62828);font-weight:700;font-size:13px;height:30px}#toastT{min-width:0;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:1px}#toastT b{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#toastT span{opacity:.65;font-size:12px}
-.gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--red);color:#fff;text-align:center}
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--red);color:var(--on);text-align:center}
 .gate .box{max-width:380px}
 .gate h1{font-size:34px;margin:16px 0 8px}
 .gate p{opacity:.95;margin:0 0 20px}
@@ -123,9 +123,9 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .news h3{font:600 15px/1.2 "Golos Text",sans-serif;margin:14px 0 6px;color:var(--mute)}.news ul{margin:0;padding-left:20px}.news li{margin:4px 0}
 .mode{font-size:13px;color:var(--mute);text-align:center;padding:14px 16px 0}
 .lo{border:0;background:none;color:var(--mute);text-decoration:underline;padding:6px;font-size:13px}
-.tabs{position:relative;display:flex;gap:4px;margin-top:14px;background:rgba(0,0,0,.16);border-radius:14px;padding:4px}
-.tabs button{flex:1;border:0;background:none;color:#fff;height:40px;border-radius:10px;font-weight:600;font-size:15px}
-.tabs button{position:relative;z-index:1;transition:color .2s}.tabs .pl{position:absolute;top:0;height:40px;display:flex;gap:4px;padding:0 4px;box-sizing:border-box}.tabs .pl b{flex:1;display:flex;align-items:center;justify-content:center;color:var(--red2);font-weight:600;font-size:15px}.tabs .tpill{position:absolute;top:4px;bottom:4px;left:4px;right:50%;background:#fff;border-radius:10px;z-index:2;pointer-events:none;overflow:hidden;font-style:normal}
+.tabs{position:relative;display:flex;gap:4px;margin-top:14px;background:rgba(0,40,50,.14);border-radius:14px;padding:4px}
+.tabs button{flex:1;border:0;background:none;color:var(--on);height:40px;border-radius:10px;font-weight:600;font-size:15px}
+.tabs button{position:relative;z-index:1;transition:color .2s}.tabs .pl{position:absolute;top:0;height:40px;display:flex;gap:4px;padding:0 4px;box-sizing:border-box}.tabs .pl b{flex:1;display:flex;align-items:center;justify-content:center;color:#00788a;font-weight:600;font-size:15px}.tabs .tpill{position:absolute;top:4px;bottom:4px;left:4px;right:50%;background:#fff;border-radius:10px;z-index:2;pointer-events:none;overflow:hidden;font-style:normal}
 .top.dv{flex-wrap:nowrap}.top.dv .ttl{min-width:0}.top.dv .sub span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hb.who{width:auto!important;background:none;padding:0 4px 0 8px!important;gap:0;justify-content:flex-start!important;font:700 15px/1 Unbounded,sans-serif;white-space:nowrap;flex:none;letter-spacing:-.02em;transition:background .15s}
 .hb.who svg{width:16px;height:16px;flex:none;margin-left:4px;stroke-width:3;opacity:.85;transition:width .26s ease,margin-left .26s ease,opacity .2s ease .06s,transform .2s}.hb.who:active,.hb.who.open{background:rgba(255,255,255,.16)}.hb.who.open svg{transform:rotate(180deg)}
@@ -141,16 +141,16 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .dtag{white-space:nowrap;display:inline-block;font-size:12px;color:var(--mute);background:var(--soft);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px;font-weight:500}
 .dlist{background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .doc1{display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;overflow:hidden}
-.doc1.sel{background:#fdeaea}.doc1 .selc{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;color:#fff;font-weight:800}.doc1.sel .selc{background:var(--red);border-color:var(--red)}
+.doc1.sel{background:light-dark(#e2f7fb,#0f3640)}.doc1 .selc{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;color:#fff;font-weight:800}.doc1.sel .selc{background:var(--red);border-color:var(--red);color:var(--on)}
 #selbar{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;display:none;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 16px;box-shadow:0 8px 28px rgba(0,0,0,.18);max-width:576px;margin:0 auto}
-#selbar b{flex:1;font-size:16px;white-space:nowrap}#selbar .btn{height:44px}body.selon #selbar{display:flex}body.selon #add,body.selon .fab{display:none}
-.doc1 .tochk{flex:none;margin-left:auto;font-size:12px;font-weight:700;color:#8a5a00;background:#ffe9b0;border-radius:8px;padding:3px 8px}
+#selbar b{flex:1 0 auto;font-size:16px;white-space:nowrap}#selbar .btn{height:44px;padding:0 14px}body.selon #selbar{display:flex}body.selon #add,body.selon .fab{display:none}
+.doc1:has(.tochk) b{max-width:calc(100% - 150px)}.doc1 .tochk{flex:none;margin-left:auto;font-size:12px;font-weight:700;color:#8a5a00;background:#ffe9b0;border-radius:8px;padding:3px 8px}
 .chkbar{display:block;width:100%;margin:0 0 10px;padding:10px 14px;border:0;border-radius:12px;background:#ffe9b0;color:#6b4500;font-weight:700;font-size:15px;text-align:left}
 .chkok{display:block;width:100%;margin:0 0 10px;background:#ffe9b0;border-color:#f0d07a;color:#6b4500}
 .chkbar.on{background:#f5c542;color:#3d2800}
 .doc1:last-child{border-bottom:0}.doc1.up{opacity:.5;cursor:default}.doc1.up.err{opacity:1;cursor:pointer}.doc1.up .spin{width:18px;height:18px}.doc1:active{background:var(--soft)}
-.doc1 b{font-weight:600;font-size:16px;flex:0 1 auto;min-width:0;max-width:62%;overflow:hidden;text-overflow:ellipsis}
-.dsub{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.doc1 b{font-weight:600;font-size:16px;flex:none;min-width:0;max-width:62%;overflow:hidden;text-overflow:ellipsis}
+.dsub{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 100 auto}
 .dic1{font-size:17px;width:22px;text-align:center;flex:none}
 .pgrp{font:700 17px/1.2 Unbounded,sans-serif;color:var(--ink);margin-top:26px}
 .sgrp{font-size:13px;color:var(--mute);margin:12px 0 6px;display:flex;justify-content:space-between;text-transform:uppercase;letter-spacing:.04em}
@@ -171,7 +171,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 </head>
 <body>
 <div class="gate" id="gate" hidden><div class="box">
-  <svg width="64" height="64" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#fff"/><path d="M15 8h8v7h7v8h-7v7h-8v-7H8v-8h7z" fill="#d7262e"/></svg>
+  <svg width="64" height="64" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#fff"/><path d="M15 8h8v7h7v8h-7v7h-8v-7H8v-8h7z" fill="#00a9c4"/></svg>
   <h1>StarMed</h1>
   <p>Общая семейная аптечка. Войдите своим Google-аккаунтом.</p>
   <div class="w"><div id="gbtn"></div><small id="gmsg">Только для Евгения и Марины.</small></div>
@@ -180,7 +180,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 <div id="app" hidden>
 <header class="lid"><div class="wrap">
   <div class="top">
-    <svg class="cross" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#fff"/><path d="M15 8h8v7h7v8h-7v7h-8v-7H8v-8h7z" fill="#d7262e"/></svg>
+    <svg class="cross" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#fff"/><path d="M15 8h8v7h7v8h-7v7h-8v-7H8v-8h7z" fill="#00a9c4"/></svg>
     <div class="ttl"><h1>StarMed <i class="dot busy" id="dot" role="button" aria-label="Синхронизация"></i></h1><span id="syncT" hidden></span></div>
     <div class="hbs">
       <button class="hb who" id="who" hidden><span id="whoT"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -197,9 +197,9 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 </div></div>
 <main><div class="wrap" id="main"></div><p class="mode" id="mode"></p></main>
 <div id="selbar"><b id="selN">Выбрано: 0</b><button class="btn" id="selX" type="button">Отмена</button><button class="btn pri" id="selGo" type="button">Отправить</button></div>
-<button class="fab" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="addT">Добавить</span></button>
-<button class="fab f2" id="fabScan"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/></svg><span>Сканировать</span></button>
-<button class="fab f2" id="fabFile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span>Выбрать файл</span></button>
+<button class="fab" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="addT">Добавить</span></button>
+<button class="fab f2" id="fabScan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/></svg><span>Сканировать</span></button>
+<button class="fab f2" id="fabFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span>Выбрать файл</span></button>
 <input type="file" id="pick" accept="application/pdf,image/*" multiple hidden>
 </div>
 
@@ -708,7 +708,7 @@ function docsHtml() {
   const p = curPerson(), mine = all.filter(d => d.person === p);
   const ups = upQ.length ? upQ.map(upCard).join('') : '';
   const nChk = mine.filter(d => d.check).length; if (!nChk) ui.dcheck = false;
-  const bar = nChk ? `<button class="chkbar${ui.dcheck ? ' on' : ''}" id="chkbar">${ui.dcheck ? '✕ Показать все документы' : `Проверить: ${nChk} ${plural(nChk, 'документ', 'документа', 'документов')} ждут вас`}</button>` : '';
+  const bar = nChk ? `<button class="chkbar${ui.dcheck ? ' on' : ''}" id="chkbar">${ui.dcheck ? '✕ Показать все документы' : `Проверить: ${nChk} ${plural(nChk, 'документ ждёт', 'документа ждут', 'документов ждут')} вас`}</button>` : '';
   const L = mine.filter(d => ui.dcheck ? d.check : (!ui.dspec || specOf(d) === ui.dspec) && (!ui.dyear || yearOf(d) === ui.dyear) &&
     words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, specOf(d), fmtD(d.date)].join(' ')).includes(w)))
     .sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
@@ -1250,6 +1250,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-14j', date: '14 декабря', items: ['Новый цвет приложения — лазурный (идея Марины)', 'Выделенный документ в тёмной теме больше не бледнеет']},
   {id: '2026-12-14h', date: '14 декабря', items: ['В карточке документа с меткой «Проверить» есть кнопка «✓ Проверено» — метка снимается', 'Метка «Проверить» больше не съезжает вправо на длинных названиях', 'При загрузке пачкой понимаются даты в именах файлов вроде 08-29-25']},
   {id: '2026-12-14g', date: '14 декабря', items: ['Ссылка «Убрать первую страницу» в карточке документа убрана — распечаток больше нет', 'Все страницы документа теперь листы A4: скан и фото ровно по ширине листа, широкие снимки (например, УЗИ) прижаты к верху', 'При добавлении документа под полями виден сам скан — нажмите на него, чтобы приблизить и проверить дату и остальное']},
   {id: '2026-12-14f', date: '14 декабря', items: ['Анализы крови называются по тому, что в них сдано: «Витамин D», «ЛГ, ФСГ, Пролактин, Тестостерон» вместо общего «Содержание гормонов»', 'Долгое нажатие на документ включает выделение: отметьте несколько и нажмите «Отправить», например, чтобы переслать врачу']},

@@ -45,7 +45,7 @@ jobs:
           npm install
           npm run prepare-web
           npx cap add android
-          npx capacitor-assets generate --android --iconBackgroundColor '#d7262e' --iconBackgroundColorDark '#d7262e' --splashBackgroundColor '#d7262e' --splashBackgroundColorDark '#d7262e'
+          npx capacitor-assets generate --android --iconBackgroundColor '#00c4e1' --iconBackgroundColorDark '#00c4e1' --splashBackgroundColor '#00c4e1' --splashBackgroundColorDark '#00c4e1'
 
       # refresh() у плагина отдаёт старый (часовой) токен входа. Меняем на тихий повторный вход,
       # чтобы приложение само получало свежий токен и не спрашивало аккаунт каждый час.
@@ -124,7 +124,7 @@ jobs:
               open(p, 'w').write(x)
           # Красная шторка сверху, как шапка приложения; светлая панель снизу.
           p = 'android/app/src/main/res/values/styles.xml'; s = open(p).read()
-          items = ('<item name="android:statusBarColor">#d7262e</item>'
+          items = ('<item name="android:statusBarColor">#00c4e1</item>'
                    '<item name="android:windowLightStatusBar">false</item>'
                    '<item name="android:forceDarkAllowed">false</item>')
           s, n = re.subn(r'(<style name="AppTheme[^"]*"[^>]*>)', r'\1' + items, s)
