@@ -219,7 +219,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <label class="fld"><span>Врач</span><input id="d-doctor"></label>
   <label class="fld"><span>Заметка</span><textarea id="d-notes" placeholder="Например, норма / повторить через полгода"></textarea></label>
   <div id="d-ocr" hidden>
-    <label class="chk"><input type="checkbox" id="d-clean" checked> Первой страницей — чистая распечатка текста</label>
+    <label class="chk"><input type="checkbox" id="d-clean" checked> <span id="d-cleanT">Первой страницей — чистая распечатка текста</span></label>
     <details class="ocr"><summary>Распознанный текст (можно поправить)</summary><textarea id="d-text" rows="10"></textarea></details>
   </div>
   <div class="acts"><button type="button" class="btn" id="d-cancel">Отмена</button><button class="btn pri" type="submit" id="d-save">Сохранить</button></div>
@@ -718,7 +718,8 @@ async function upPump() {
   if (upBusy) return; const j = upQ.find(x => !x.err); if (!j) return;
   upBusy = true; ui.pending++; setSync();
   try {
-    const f = await buildPdf(j.d, j.doc, j.text, j.clean);
+    const ai = j.clean && j.d.aiP ? await j.d.aiP : {}, html = j.clean && ai.html ? ai.html : '';
+    const f = await buildPdf(j.d, j.doc, j.text, j.clean && (!!html || j.text.replace(/\s/g, '').length > 20), html);
     S = await remote('docSave', {doc: j.doc, data: f.data, mime: f.mime}); ls.set('apteka-cache', S); ui.err = '';
     upQ.splice(upQ.indexOf(j), 1);
     toast(`${j.doc.title}\nсохранён: ${j.doc.person}, ${j.doc.date.slice(0, 4)} год`);
@@ -826,14 +827,28 @@ function fill(d, g) {
 }
 async function upload(d, payload) {
   let r = {text: ''};
-  if ((payload.ocr || []).length) { try { r = await remote('docOcr', payload); } catch (e) { r = {text: '', ocrError: e.message}; } }
+  const imgs = payload.ocr || [];
+  // Gemini (ключ на сервере) смотрит на сам скан: поля + печатная копия бланка. Идёт параллельно с распознаванием Диска.
+  d.aiP = imgs.length ? remote('docAi', {ocr: imgs}).then(a => { if (a && a.html) d.aiHtml = a.html; return a || {}; }, e => ({error: e.message})) : Promise.resolve({none: true});
+  if (imgs.length) { try { r = await remote('docOcr', payload); } catch (e) { r = {text: '', ocrError: e.message}; } }
   if (draft !== d) return;
   d.uploading = false; d.text = r.text || '';
-  const has = d.text.replace(/\s/g, '').length > 20;
-  $('d-text').value = d.text; $('d-ocr').hidden = !has; $('d-clean').checked = has && d.srcMime === 'application/pdf' || has && /^image\/(jpeg|png)$/.test(d.srcMime);
+  let has = d.text.replace(/\s/g, '').length > 20;
+  const canClean = d.srcMime === 'application/pdf' || /^image\/(jpeg|png)$/.test(d.srcMime);
+  $('d-text').value = d.text; $('d-ocr').hidden = !has; $('d-clean').checked = has && canClean; $('d-cleanT').textContent = 'Первой страницей — чистая распечатка текста';
   fill(d, guessDoc(d.text));
-  if (!has) return setDst(d, 'Текст не распознался' + (r.ocrError ? ' (' + esc(r.ocrError.slice(0, 80)) + ')' : '') + ', заполните поля сами.');
-  setDst(d, 'Поля заполнены по ключевым словам, проверьте их.' + (SCAN ? ' <span class="spin"></span>Уточняю с Gemini Nano…' : ''));
+  const base = has ? 'Поля заполнены по ключевым словам, проверьте их.' : 'Текст не распознался' + (r.ocrError ? ' (' + esc(r.ocrError.slice(0, 80)) + ')' : '') + '.';
+  setDst(d, base + ' <span class="spin"></span>Gemini читает скан и восстанавливает бланк…');
+  const a = await d.aiP;
+  if (draft !== d) return;
+  if (a.html || a.title) {
+    if (!has && a.text) { d.text = a.text; $('d-text').value = a.text; has = true; }
+    fill(d, a);
+    if (a.html) { $('d-ocr').hidden = false; $('d-clean').checked = canClean; $('d-cleanT').textContent = 'Первой страницей — печатная копия бланка'; }
+    return setDst(d, 'Поля заполнил Gemini' + (a.html ? ' и восстановил бланк' : '') + ', проверьте их.');
+  }
+  if (!has) return setDst(d, base + ' Заполните поля сами.' + (a.error ? ' (' + esc(a.error.slice(0, 80)) + ')' : ''));
+  setDst(d, base + (SCAN ? ' <span class="spin"></span>Уточняю с Gemini Nano…' : ''));
   if (!SCAN) return;
   const n = await nanoGuess(d.text);
   if (draft !== d) return;
@@ -909,13 +924,13 @@ async function docSubmit(e) {
 /* Новый документ: собираем PDF (распечатка текста + скан) и загружаем одним файлом. */
 let pdfLib = null;
 const loadPdfLib = () => pdfLib ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = () => { pdfLib = null; rej(new Error('не загрузилась библиотека PDF')); }; document.head.appendChild(s); });
-async function buildPdf(d, doc, text, clean) {
+async function buildPdf(d, doc, text, clean, html) {
   let main = d.src, mime = d.srcMime;
   const imgOk = /^image\/(jpeg|png)$/.test(mime);
   if (!clean && !imgOk) return {data: await b64(main), mime};
   const P = await loadPdfLib(), out = await P.PDFDocument.create();
   if (clean) {
-    const c = await remote('docClean', {doc, text});
+    const c = await remote('docClean', html ? {doc, html} : {doc, text});
     const cp = await P.PDFDocument.load(await fromB64(c.data, 'application/pdf').arrayBuffer());
     (await out.copyPages(cp, cp.getPageIndices())).forEach(pg => out.addPage(pg));
   }
@@ -931,7 +946,7 @@ async function buildPdf(d, doc, text, clean) {
 }
 let upN = 0;
 function saveNew(d, doc) {
-  const text = $('d-text').value.trim(), clean = $('d-clean').checked && !$('d-ocr').hidden && text.replace(/\s/g, '').length > 20;
+  const text = $('d-text').value.trim(), clean = $('d-clean').checked && !$('d-ocr').hidden && (text.replace(/\s/g, '').length > 20 || !!d.aiP);
   draft = null; $('sveil').classList.remove('open'); syncBack();
   upQ.unshift({n: String(++upN), d, doc, text, clean, err: false});
   upDraw(); upPump();
@@ -1062,6 +1077,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-14a', date: '14 декабря', items: ['Gemini смотрит на сам скан: сам заполняет поля и делает первой страницей печатную копию бланка — шапка, заголовок, таблицы как в оригинале, рукопись переписана печатным', 'Подписи и печати остаются на скане оригинала, на следующих страницах']},
   {id: '2026-12-13h', date: '13 декабря', items: ['«Выйти из аккаунта» переехал в меню имени (нажмите на своё имя справа вверху) и теперь спрашивает подтверждение']},
   {id: '2026-12-13g', date: '13 декабря', items: ['Аккуратная подсказка после удаления: по центру название, статус и кнопка «Отменить удаление»']},
   {id: '2026-12-13f', date: '13 декабря', items: ['После «Сохранить» окно сразу закрывается: документ сохраняется в фоне (серая строка с кружком), а вы уже можете сканировать следующий', 'Если сохранение не удалось, на строке появится ⚠️ — нажмите, чтобы повторить']},

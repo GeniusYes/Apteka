@@ -28,7 +28,7 @@ var DRAFT_PREFIX = '_скан ';                     // загруженный, 
 var DOCS_CACHE_SEC = 600;
 
 function doGet() {
-  return json_({ok: true, app: 'apteka', v: 4});
+  return json_({ok: true, app: 'apteka', v: 5});
 }
 
 function doPost(e) {
@@ -368,7 +368,11 @@ function docsRoute_(user, action, p) {
     });
     return {text: tx.slice(0, 20000), ocrError: er};
   }
-  if (action === 'docClean') return {data: Utilities.base64Encode(cleanPdf_(cleanDoc_(p.doc || {}), String(p.text || '')))};
+  if (action === 'docAi') return docAi_(p.ocr || []);
+  if (action === 'docClean') {
+    if (p.html) return {data: Utilities.base64Encode(htmlPdf_(layoutHtml_(String(p.html))))};
+    return {data: Utilities.base64Encode(cleanPdf_(cleanDoc_(p.doc || {}), String(p.text || '')))};
+  }
   if (action === 'docUpload') {
     var mime = /^(application\/pdf|image\/(jpeg|png|webp|heic))$/.test(p.mime || '') ? p.mime : 'application/pdf';
     var ext = {'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic'}[mime];
@@ -433,6 +437,11 @@ function cleanPdf_(d, text) {
     'h1{font-size:18pt;margin:0 0 4pt}p{margin:0}.m{color:#555555;font-size:10pt}.n{color:#888888;font-size:8pt}</style></head><body>' +
     '<h1>' + e(d.title) + '</h1><p class="m">' + meta + '</p><hr>' + body +
     '<hr><p class="n">Распечатка текста, распознанного со скана автоматически, возможны ошибки. Подписи и печати есть на скане оригинала на следующих страницах.</p></body></html>';
+  return htmlPdf_(html);
+}
+
+/* HTML → Google Doc → PDF (Диск сам верстает таблицы, выравнивание, жирный). */
+function htmlPdf_(html) {
   var auth = {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()}, b = 'starmed' + Date.now();
   var payload = Utilities.newBlob('--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
     JSON.stringify({name: 'starmed-clean', mimeType: 'application/vnd.google-apps.document'}) +
@@ -448,4 +457,54 @@ function cleanPdf_(d, text) {
   } finally {
     UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id, {method: 'delete', headers: auth, muteHttpExceptions: true});
   }
+}
+
+
+/* ======== Gemini: читает скан и повторяет макет бланка ======== */
+var AI_PROMPT = 'Это скан медицинского документа (Казахстан/СССР/Россия, русский или казахский язык). Семья: Стародубцев Евгений (папа), ' +
+  'Стародубцева Марина (мама), Стародубцев Даниил (сын). Сделай две вещи.\n' +
+  '1) Поля: person ("Евгений", "Марина", "Даниил" или ""), title (короткое название по-русски: «УЗИ почек», «Общий анализ крови», «Выписка из истории болезни»...), ' +
+  'date (дата исследования ГГГГ-ММ-ДД или ""), clinic (учреждение коротко), doctor (врач «Фамилия И. О.» или ""), text (весь текст документа обычным текстом).\n' +
+  '2) html — точная печатная копия первой страницы, повторяющая макет оригинала: шапка учреждения на тех же местах (слева/справа/по центру, в таблице без рамок если колонки), ' +
+  'заголовок по центру, таблицы с теми же колонками и строками и рамками, жирное там где жирное. Рукописный текст перепиши печатным. ' +
+  'Подписи, печати, штампы и логотипы НЕ рисуй и не упоминай. Неразборчивое пиши [неразборчиво]. Ничего не придумывай и не исправляй. ' +
+  'Только содержимое для <body>, без <html>/<head>/<script>/<img>. Стили только инлайн: text-align, font-weight, font-style, font-size в pt (основной 11pt), ' +
+  'border, border-collapse, padding, width в %. Если страниц несколько — повтори все страницы подряд.\n' +
+  'Ответ — один JSON: {"person":"","title":"","date":"","clinic":"","doctor":"","text":"","html":""}';
+function docAi_(imgs) {
+  var P = PropertiesService.getScriptProperties(), key = P.getProperty('GEMINI_KEY');
+  if (!key) return {none: true};
+  var parts = imgs.slice(0, 4).map(function (o) { return {inline_data: {mime_type: o.mime || 'image/jpeg', data: o.data}}; });
+  if (!parts.length) return {none: true};
+  parts.push({text: AI_PROMPT});
+  var models = [P.getProperty('GEMINI_MODEL') || 'gemini-flash-latest', 'gemini-3.6-flash'], err = '';
+  for (var i = 0; i < models.length; i++) {
+    var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent', {
+      method: 'post', contentType: 'application/json', headers: {'x-goog-api-key': key}, muteHttpExceptions: true,
+      payload: JSON.stringify({contents: [{parts: parts}], generationConfig: {temperature: 0.1, responseMimeType: 'application/json'}})});
+    var code = r.getResponseCode(), body = r.getContentText();
+    if (code !== 200) { err = 'Gemini ' + code + ': ' + body.slice(0, 200); if (code === 404) continue; break; }
+    try {
+      var j = JSON.parse(body), t = j.candidates[0].content.parts.map(function (x) { return x.text || ''; }).join('');
+      var m = t.match(/\{[\s\S]*\}/), o = JSON.parse(m ? m[0] : t), s = function (v, n) { return String(v || '').trim().slice(0, n || 120); };
+      return {person: ['Евгений', 'Марина', 'Даниил'].indexOf(o.person) >= 0 ? o.person : '', title: s(o.title), clinic: s(o.clinic), doctor: s(o.doctor),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? o.date : '', text: s(o.text, 20000), html: s(o.html, 200000)};
+    } catch (e) { err = 'Gemini: не разобрал ответ'; break; }
+  }
+  return {error: err};
+}
+/* Чистим HTML от модели и заворачиваем в страницу с пометкой внизу. */
+function layoutHtml_(h) {
+  h = h.replace(/<\/?(html|head|body|script|style|img|iframe|link|meta)[^>]*>/gi, '').replace(/ on\w+="[^"]*"/gi, '');
+  return '<html><head><meta charset="utf-8"><style>body{font-family:Arial;font-size:11pt;line-height:1.25}table{border-collapse:collapse}td,th{vertical-align:top}</style></head><body>' +
+    h + '<p style="color:#888888;font-size:8pt;margin-top:12pt">Печатная копия, восстановлена со скана автоматически, возможны ошибки. Оригинал с подписями и печатями — на следующих страницах.</p></body></html>';
+}
+
+/* Проверка из редактора: есть ли ключ и отвечает ли модель. */
+function aiSelfTest() {
+  var key = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
+  if (!key) return Logger.log('GEMINI_KEY не задан');
+  var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {headers: {'x-goog-api-key': key}, muteHttpExceptions: true});
+  Logger.log('Ключ: ' + r.getResponseCode());
+  if (r.getResponseCode() === 200) Logger.log(JSON.parse(r.getContentText()).models.map(function (m) { return m.name; }).filter(function (n) { return /flash/.test(n); }).join(', '));
 }
