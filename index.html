@@ -95,6 +95,14 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .fld>span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 .fld input,.fld select,.fld textarea{width:100%;font-size:16px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:11px 12px}
 .fld textarea{min-height:64px;resize:vertical}
+#dform{padding-top:14px}#dform h2{margin:0 0 4px}#dform .dst{margin:0 0 8px;font-size:13px;min-height:18px}
+#dform .fld{margin-bottom:8px}#dform .fld>span{font-size:13px;margin-bottom:2px}
+#dform .fld input,#dform .fld select{padding:7px 12px;height:40px}#dform .seg button{height:38px}
+#dform .fld textarea{min-height:40px;height:40px;padding:8px 12px}#dform .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dform .acts{margin-top:4px}
+.fld.bad input{border-color:#e0464e;background:#fff2f3}
+.fld .fmiss{display:none;font-size:13px;color:#d0343c;margin-top:5px}
+.fld.bad .fmiss{display:block}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seg button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:600;font-size:14px;padding:0 4px}
 .seg button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
@@ -212,12 +220,12 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <h2 id="dT">Новый документ</h2>
   <p class="dst" id="d-st"></p>
   <div class="fld"><span>Чей документ</span><div class="seg" id="d-person"><button type="button" data-p="Евгений">Евгений</button><button type="button" data-p="Марина">Марина</button><button type="button" data-p="Даниил">Даниил</button></div></div>
-  <label class="fld"><span>Что это</span><input id="d-title" list="dtypes" placeholder="Например, УЗИ брюшной полости"><datalist id="dtypes"></datalist></label>
-  <label class="fld"><span>Направление</span><select id="d-spec"></select></label>
-  <label class="fld"><span>Дата исследования</span><input id="d-date" type="date"></label>
+  <label class="fld" id="f-title"><span>Что это</span><input id="d-title" list="dtypes" placeholder="Например, УЗИ брюшной полости"><datalist id="dtypes"></datalist><small class="fmiss">Не распознано — впишите, что это</small></label>
+  <div class="duo"><label class="fld"><span>Направление</span><select id="d-spec"></select></label>
+  <label class="fld"><span>Дата</span><input id="d-date" type="date"></label></div>
   <label class="fld"><span>Клиника или лаборатория</span><input id="d-clinic"></label>
   <label class="fld"><span>Врач</span><input id="d-doctor"></label>
-  <label class="fld"><span>Заметка</span><textarea id="d-notes" placeholder="Например, норма / повторить через полгода"></textarea></label>
+  <label class="fld"><span>Заметка</span><textarea id="d-notes" rows="1" placeholder="Например, норма"></textarea></label>
   <div class="acts"><button type="button" class="btn" id="d-cancel">Отмена</button><button class="btn pri" type="submit" id="d-save">Сохранить</button></div>
 </form></div>
 
@@ -607,7 +615,7 @@ DICON.forEach(x => { x[0] = cyr(x[0]); });
 const dIcon = t => (DICON.find(([r]) => r.test(norm(t))) || [0, '📄'])[1];
 /* Направления (метки). Ставятся автоматически по названию и тексту, при сохранении можно поменять. */
 const SPECS = [
-  ['Урология', /почк|почек|мочев\S* пузыр|простат|мошонк|яичк|уролог|\bпса\b|\bpsa\b/],
+  ['Урология', /почк|почек|мочев\S* пузыр|простат|мошонк|яичк|уролог|спермогр|\bпса\b|\bpsa\b/],
   ['Гинекология', /малого таза|матк|яичник|гинеколог|мазок|цитолог|беремен|\bхгч\b|кольпоскоп/],
   ['Маммология', /молочн\S* желез|маммогр|маммолог/],
   ['Кардиология', /\bэкг\b|эхокг|эхокардио|электрокардио|сердц|холтер|кардиолог|\bсмад\b/],
@@ -794,7 +802,7 @@ $('pick').addEventListener('change', async e => {
 let draft = null;
 function newDraft() {
   const d = {id: '', isNew: true, uploading: true, person: curPerson(), title: '', date: todayStr(), clinic: '', doctor: '', notes: '', text: '', touched: {}};
-  draft = d; openDocForm(d); setDst(d, '<span class="spin"></span>Распознаю текст…'); return d;
+  draft = d; openDocForm(d); setDst(d, '<span class="spin"></span>Распознаю скан…'); return d;
 }
 const setDst = (d, h) => { if (draft === d) $('d-st').innerHTML = h; };
 function draftErr(d, e) { d.uploading = false; setDst(d, 'Не загрузилось: ' + esc(navigator.onLine ? e.message : 'нет интернета') + '. Закройте окно и попробуйте ещё раз.'); }
@@ -805,6 +813,8 @@ function dropDraft() {
 const DF = ['title', 'date', 'clinic', 'doctor', 'notes'];
 function openDocForm(d) {
   $('dT').textContent = d.isNew ? 'Новый документ' : 'Изменить документ';
+  $('f-title').classList.remove('bad');
+  $('d-notes').style.height = '';
   $('d-st').innerHTML = d.isNew ? '' : esc(d.name || '');
   for (const k of DF) $('d-' + k).value = d[k] || '';
   $('dtypes').innerHTML = DTYPES.map(x => `<option value="${esc(x)}">`).join('');
@@ -817,7 +827,8 @@ const dSegs = () => $('d-person').querySelectorAll('button').forEach(b => b.clas
 function fill(d, g) {
   if (!g || draft !== d) return 0; let n = 0;
   if (g.person && PEOPLE.includes(g.person) && !d.touched.person) { d.person = g.person; n++; }
-  for (const k of ['title', 'date', 'clinic', 'doctor']) if (g[k] && !d.touched[k]) { d[k] = g[k]; $('d-' + k).value = g[k]; n++; }
+  if (g.clinic) g.clinic = clinicName(g.clinic);
+  for (const k of ['title', 'date', 'clinic', 'doctor']) if (g[k] && !/^\s*(n\/?a|none|null|нет|не указан\S*|неизвестно|-+)\s*$/i.test(g[k]) && !d.touched[k]) { d[k] = g[k]; $('d-' + k).value = g[k]; n++; }
   if (!d.touched.spec) $('d-spec').value = autoSpec($('d-title').value, d.text);
   dSegs(); return n;
 }
@@ -828,13 +839,13 @@ async function upload(d, payload) {
   d.uploading = false; d.text = r.text || '';
   const has = d.text.replace(/\s/g, '').length > 20;
   fill(d, guessDoc(d.text));
-  if (!has) return setDst(d, 'Текст не распознался' + (r.ocrError ? ' (' + esc(r.ocrError.slice(0, 80)) + ')' : '') + ', заполните поля сами.');
-  setDst(d, 'Поля заполнены по ключевым словам, проверьте их.' + (SCAN ? ' <span class="spin"></span>Уточняю с Gemini Nano…' : ''));
+  if (!has) return setDst(d, 'Текст не распознался' + (r.ocrError ? ' (' + esc(r.ocrError.slice(0, 80)) + ')' : '') + ', заполните сами');
+  setDst(d, SCAN ? '<span class="spin"></span>Уточняю с Gemini Nano…' : 'Готово, проверьте поля');
   if (!SCAN) return;
   const n = await nanoGuess(d.text);
   if (draft !== d) return;
-  if (n) { fill(d, n); setDst(d, 'Поля заполнил Gemini Nano на телефоне, проверьте их.'); }
-  else setDst(d, 'Поля заполнены по ключевым словам, проверьте их.');
+  if (n) { fill(d, n); setDst(d, 'Готово (Gemini Nano), проверьте поля'); }
+  else setDst(d, 'Готово, проверьте поля');
 }
 async function nanoGuess(text) {
   const prompt = 'Это текст медицинского документа, распознанный со скана. Семья: Стародубцев Евгений (папа), Стародубцева Марина (мама), Стародубцев Даниил (сын).\n' +
@@ -859,7 +870,7 @@ function guessDoc(text) {
   const T = [
     [/выписк|эпикриз/, () => 'Выписка'], [/эхокардиогр|эхокг|эхо-кг/, () => 'ЭхоКГ'], [/узи|ультразвуков/, () => 'УЗИ' + org()],
     [/магнитно-резонанс|\bмрт\b/, () => 'МРТ' + org()], [/компьютерн\S* томогр|\bмскт\b|\bкт\b/, () => 'КТ' + org()],
-    [/флюорогр/, () => 'Флюорография'], [/рентген/, () => 'Рентген' + org()], [/электрокардиогр|\bэкг\b/, () => 'ЭКГ'],
+    [/спермогр/, () => 'Спермограмма'], [/флюорогр/, () => 'Флюорография'], [/рентген/, () => 'Рентген' + org()], [/электрокардиогр|\bэкг\b/, () => 'ЭКГ'],
     [/биохими/, () => 'Биохимия крови'], [/коагулогр/, () => 'Коагулограмма'], [/\bттг\b|тиреотроп|т4 свобод/, () => 'Гормоны щитовидной железы'],
     [/общий анализ мочи|анализ мочи|\bоам\b/, () => 'ОАМ'], [/копрогр|анализ кала/, () => 'Анализ кала'],
     [/общий анализ крови|\bоак\b|гемоглобин|лейкоцит|эритроцит/, () => 'ОАК'], [/\bпцр\b|антител|\bigg\b|\bigm\b/, () => 'Анализ на антитела'],
@@ -876,10 +887,18 @@ function guessDoc(text) {
   if (dates.length) g.date = dates.sort().pop();
   const lines = raw.split(/\n/).map(x => x.trim()).filter(Boolean);
   const cl = lines.find(x => /клиник|медицинск\S* центр|медцентр|больниц|поликлиник|лаборатор|диагностическ|госпитал|invitro|инвитро|олимп|\bkdl\b|гемотест|\bтоо\b|\bгкп\b/i.test(x) && x.length < 90);
-  if (cl) g.clinic = cl.replace(/^[^A-Za-zА-Яа-яЁё"«]+/, '');
+  if (cl) g.clinic = clinicName(cl);
   const dr = /врач[^\n:]{0,30}[:\s]\s*([А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?\s+[А-ЯЁ]\.\s?[А-ЯЁ]\.?)/.exec(raw) || /([А-ЯЁ][а-яё]+\s+[А-ЯЁ]\.\s?[А-ЯЁ]\.)/.exec(raw.slice(raw.search(/врач/i) >= 0 ? raw.search(/врач/i) : raw.length));
   if (dr) g.doctor = dr[1];
   return g;
+}
+
+// Короткие имена клиник: что узнаём в тексте → как подписываем
+const CLINICS = [[/олимп|olymp/i, 'КДЛ Олимп']];
+function clinicName(s) {
+  const a = CLINICS.find(([r]) => r.test(s)); if (a) return a[1];
+  const q = /[«"“„]([^»"”]{2,60})[»"”]/.exec(s); if (q) return q[1].trim();
+  return s.replace(/^[^A-Za-zА-Яа-яЁё"«]+/, '').replace(/[,;]?\s*(тел|т\.|телефон|адрес|г\.)[\s\S]*$/i, '').replace(/[\s,;:.-]+$/, '');
 }
 
 async function docSubmit(e) {
@@ -888,7 +907,8 @@ async function docSubmit(e) {
   if (d.uploading) return toast('Подождите, текст ещё распознаётся.');
   if (d.saving) return;
   for (const k of DF) d[k] = $('d-' + k).value.trim();
-  if (!d.title) return $('d-title').focus();
+  { const a = CLINICS.find(([r]) => r.test(d.clinic)); if (a) d.clinic = a[1]; }
+  if (!d.title) { $('f-title').classList.add('bad'); $('f-title').scrollIntoView({block: 'center', behavior: 'smooth'}); return; }
   const doc = {id: d.id, person: d.person, title: d.title, spec: $('d-spec').value, date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes};
   if (d.isNew && d.src) return saveNew(d, doc);
   if (!d.id) return toast('Скан не загрузился. Закройте окно и попробуйте ещё раз.');
@@ -971,9 +991,10 @@ $('main').addEventListener('click', e => {
   const u = e.target.closest('[data-u]'); if (u) return upTap(u.dataset.u);
   const o = e.target.closest('[data-o]'); if (o) openDoc(o.dataset.o);
 });
+$('d-notes').addEventListener('input', e => { const t = e.target; t.style.height = '40px'; t.style.height = Math.min(t.scrollHeight + 2, 160) + 'px'; });
 $('d-person').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && draft) { draft.person = b.dataset.p; draft.touched.person = true; dSegs(); } });
 for (const k of DF) $('d-' + k).addEventListener('input', () => { if (draft) draft.touched[k] = true; });
-$('d-title').addEventListener('input', () => { if (draft && !draft.touched.spec) $('d-spec').value = autoSpec($('d-title').value, draft.text); });
+$('d-title').addEventListener('input', () => { $('f-title').classList.remove('bad'); if (draft && !draft.touched.spec) $('d-spec').value = autoSpec($('d-title').value, draft.text); });
 $('d-spec').addEventListener('change', () => { if (draft) draft.touched.spec = true; });
 $('dform').addEventListener('submit', docSubmit);
 $('d-cancel').addEventListener('click', closeAll);
@@ -1071,6 +1092,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-14d', date: '14 декабря', items: ['Если приложение не узнало документ, «Сохранить» больше не открывает непонятный список: поле «Что это» подсвечивается и подсказывает, что вписать', 'Клиника подписывается коротко, по названию в кавычках: «LN CLINIC», «КДЛ Олимп»', 'Окно нового документа стало компактнее: всё, включая «Сохранить», помещается на экране']},
   {id: '2026-12-14b', date: '14 декабря', items: ['Убрана печатная распечатка первой страницей: документ сохраняется ровно так, как отсканирован']},
   {id: '2026-12-13h', date: '13 декабря', items: ['«Выйти из аккаунта» переехал в меню имени (нажмите на своё имя справа вверху) и теперь спрашивает подтверждение']},
   {id: '2026-12-13g', date: '13 декабря', items: ['Аккуратная подсказка после удаления: по центру название, статус и кнопка «Отменить удаление»']},
