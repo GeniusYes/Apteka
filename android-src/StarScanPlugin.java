@@ -36,7 +36,10 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.List;
+
+import org.json.JSONObject;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -144,6 +147,38 @@ public class StarScanPlugin extends Plugin {
                 o.put("error", String.valueOf(e.getMessage()));
             }
             call.resolve(o);
+        });
+    }
+
+    /** Отправить несколько файлов разом (выделение в списке «Анализов»). */
+    @PluginMethod
+    public void shareMany(PluginCall call) {
+        final JSArray arr = call.getArray("files", new JSArray());
+        bg.execute(() -> {
+            try {
+                File dir = new File(getContext().getCacheDir(), "share");
+                clean(dir);
+                dir.mkdirs();
+                ArrayList<Uri> uris = new ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.getJSONObject(i);
+                    String name = o.optString("name", "document" + i + ".pdf").replaceAll("[\\\\/:*?\"<>|]", " ");
+                    File f = new File(dir, name);
+                    try (OutputStream out = new FileOutputStream(f)) { out.write(Base64.decode(o.optString("data", ""), Base64.DEFAULT)); }
+                    uris.add(FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f));
+                }
+                Intent it = new Intent(Intent.ACTION_SEND_MULTIPLE);
+                it.setType("*/*");
+                it.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                final Intent go = Intent.createChooser(it, "Отправить документы");
+                getActivity().runOnUiThread(() -> {
+                    try { getActivity().startActivity(go); call.resolve(); }
+                    catch (ActivityNotFoundException e) { call.reject("Нет программы, чтобы отправить файлы"); }
+                });
+            } catch (Exception e) {
+                call.reject("Не получилось подготовить файлы: " + e.getMessage());
+            }
         });
     }
 
