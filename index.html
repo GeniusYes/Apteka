@@ -143,6 +143,9 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .doc1.sel{background:#fdeaea}.doc1 .selc{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;color:#fff;font-weight:800}.doc1.sel .selc{background:var(--red);border-color:var(--red)}
 #selbar{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;display:none;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 16px;box-shadow:0 8px 28px rgba(0,0,0,.18);max-width:576px;margin:0 auto}
 #selbar b{flex:1;font-size:16px;white-space:nowrap}#selbar .btn{height:44px}body.selon #selbar{display:flex}body.selon #add,body.selon .fab{display:none}
+.doc1 .tochk{flex:none;margin-left:auto;font-size:12px;font-weight:700;color:#8a5a00;background:#ffe9b0;border-radius:8px;padding:3px 8px}
+.chkbar{display:block;width:100%;margin:0 0 10px;padding:10px 14px;border:0;border-radius:12px;background:#ffe9b0;color:#6b4500;font-weight:700;font-size:15px;text-align:left}
+.chkbar.on{background:#f5c542;color:#3d2800}
 .doc1:last-child{border-bottom:0}.doc1.up{opacity:.5;cursor:default}.doc1.up.err{opacity:1;cursor:pointer}.doc1.up .spin{width:18px;height:18px}.doc1:active{background:var(--soft)}
 .doc1 b{font-weight:600;font-size:16px;flex:none;max-width:62%;overflow:hidden;text-overflow:ellipsis}
 .dsub{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -195,7 +198,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 <button class="fab" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="addT">Добавить</span></button>
 <button class="fab f2" id="fabScan"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/></svg><span>Сканировать</span></button>
 <button class="fab f2" id="fabFile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span>Выбрать файл</span></button>
-<input type="file" id="pick" accept="application/pdf,image/*" hidden>
+<input type="file" id="pick" accept="application/pdf,image/*" multiple hidden>
 </div>
 
 <div class="veil" id="veil"><form class="sheet" id="form" autocomplete="off">
@@ -701,13 +704,15 @@ function docsHtml() {
   if (!all) return btn + '<div class="empty"><span class="spin"></span>Загружаю документы…</div>';
   const p = curPerson(), mine = all.filter(d => d.person === p);
   const ups = upQ.length ? upQ.map(upCard).join('') : '';
-  const L = mine.filter(d => (!ui.dspec || specOf(d) === ui.dspec) && (!ui.dyear || yearOf(d) === ui.dyear) &&
+  const nChk = mine.filter(d => d.check).length; if (!nChk) ui.dcheck = false;
+  const bar = nChk ? `<button class="chkbar${ui.dcheck ? ' on' : ''}" id="chkbar">${ui.dcheck ? '✕ Показать все документы' : `Проверить: ${nChk} ${plural(nChk, 'документ', 'документа', 'документов')} ждут вас`}</button>` : '';
+  const L = mine.filter(d => ui.dcheck ? d.check : (!ui.dspec || specOf(d) === ui.dspec) && (!ui.dyear || yearOf(d) === ui.dyear) &&
     words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, specOf(d), fmtD(d.date)].join(' ')).includes(w)))
     .sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
-  if (L.length || ups) return btn + `<div class="dlist">${ups}${L.map(docCard).join('')}</div>`;
+  if (L.length || ups) return btn + bar + `<div class="dlist">${ups}${L.map(docCard).join('')}</div>`;
   if (!mine.length) return btn + `<div class="empty">У ${p === 'Евгений' ? 'Евгения' : p === 'Марина' ? 'Марины' : 'Даниила'} пока нет документов.<br>Нажмите «Сканировать».</div>`;
   const more = ui.dyear ? ` <button class="lo" id="allyears">Показать все годы</button>` : '';
-  return btn + `<div class="empty">${ui.dyear && !words.length && !ui.dspec ? `За ${ui.dyear} год документов нет.` : 'Ничего не нашлось.'}${more}</div>`;
+  return btn + bar + `<div class="empty">${ui.dyear && !words.length && !ui.dspec ? `За ${ui.dyear} год документов нет.` : 'Ничего не нашлось.'}${more}</div>`;
 }
 // Короткие названия для списка: ОАК, ОАМ; клиника без ТОО, ГКП и кавычек.
 const SHORT = [[/^(общий )?анализ крови( общий)?$/i, 'ОАК'], [/^(общий )?анализ мочи( общий)?$/i, 'ОАМ'], [/^биохимический анализ крови$|^биохимия крови$/i, 'Биохимия крови']];
@@ -717,12 +722,12 @@ const shortClinic = c => String(c || '').replace(CLINIC_JUNK, ' ').replace(/[«�
 function docCard(d) {
   const sub = [fmtD(d.date), shortClinic(d.clinic)].filter(Boolean).join(' · ');
   const on = ui.sel && ui.sel.has(d.id), ic = ui.sel ? `<span class="selc">${on ? '✓' : ''}</span>` : `<span class="dic1">${dIcon(d.title)}</span>`;
-  return `<article class="doc1${on ? ' sel' : ''}" data-o="${esc(d.id)}">${ic}<b>${esc(shortTitle(d.title))}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}</article>`;
+  return `<article class="doc1${on ? ' sel' : ''}" data-o="${esc(d.id)}">${ic}<b>${esc(shortTitle(d.title))}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}${d.check ? '<span class="tochk">Проверить</span>' : ''}</article>`;
 }
 /* очередь сохранения: окно закрывается сразу, документ сохраняется в фоне, можно сканировать следующий */
 const upQ = []; let upBusy = false;
 function upCard(j) {
-  const d = j.doc, sub = j.err ? 'Не сохранилось, нажмите' : [fmtD(d.date), d.person !== curPerson() ? d.person : ''].filter(Boolean).join(' · ');
+  const d = j.doc, sub = j.err ? 'Не сохранилось, нажмите' : j.ocr ? 'Распознаю…' : [fmtD(d.date), d.person !== curPerson() ? d.person : ''].filter(Boolean).join(' · ');
   return `<article class="doc1 up${j.err ? ' err' : ''}" data-u="${j.n}"><span class="dic1">${j.err ? '⚠️' : '<span class="spin"></span>'}</span><b>${esc(shortTitle(d.title))}</b><span class="dsub">${esc(sub)}</span></article>`;
 }
 const upDraw = () => { if (ui.view === 'docs') $('main').innerHTML = docsHtml(); };
@@ -730,13 +735,15 @@ async function upPump() {
   if (upBusy) return; const j = upQ.find(x => !x.err); if (!j) return;
   upBusy = true; ui.pending++; setSync();
   try {
+    if (j.ocr) { await batchGuess(j); upDraw(); }
     const f = await buildPdf(j.d);
     S = await remote('docSave', {doc: j.doc, data: f.data, mime: f.mime}); ls.set('apteka-cache', S); ui.err = '';
     upQ.splice(upQ.indexOf(j), 1);
-    toast(`${j.doc.title}\nсохранён: ${j.doc.person}, ${j.doc.date.slice(0, 4)} год`);
+    if (!j.batch) toast(`${j.doc.title}\nсохранён: ${j.doc.person}, ${j.doc.date.slice(0, 4)} год`);
+    else if (!upQ.some(x => x.batch)) toast(`Загружено документов: ${upB}\nОни помечены «Проверить», допишите их, когда будет время`, null, 5000), upB = 0;
   } catch (e) {
     j.err = navigator.onLine ? e.message : 'нет интернета';
-    toast(`${j.doc.title}\nне сохранился: ${j.err}`);
+    if (!j.batch) toast(`${j.doc.title}\nне сохранился: ${j.err}`);
   }
   ui.pending--; upBusy = false; setSync(); upDraw(); upPump();
 }
@@ -793,7 +800,8 @@ async function scanCam() {
   } catch (e) { draftErr(d, e); }
 }
 $('pick').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const fs = [...e.target.files]; e.target.value = ''; if (fs.length > 1) return batchAdd(fs);
+  const f = fs[0]; if (!f) return;
   if (f.size > 25e6) return toast('Файл больше 25 МБ, такой не загрузится.');
   const d = newDraft();
   try {
@@ -858,6 +866,43 @@ async function mergePdf(files, name) {
     else { const img = /png/.test(f.mime) ? await out.embedPng(bytes) : await out.embedJpg(bytes); out.addPage([img.width, img.height]).drawImage(img, {x: 0, y: 0, width: img.width, height: img.height}); }
   }
   return {data: await b64(new Blob([await out.save()], {type: 'application/pdf'})), mime: 'application/pdf', name};
+}
+
+/* ---- пачка старых файлов: без формы, сразу в фон, с меткой «Проверить» ---- */
+let upB = 0;
+function batchAdd(files) {
+  const big = files.filter(f => f.size > 25e6), ok = files.filter(f => f.size <= 25e6);
+  for (const f of ok) {
+    const nm = fileMeta(f.name);
+    upQ.push({n: String(++upN), batch: true, ocr: true, d: {src: f, srcMime: f.type || 'application/pdf'},
+      doc: {id: '', person: curPerson(), title: nm.title || 'Документ', spec: '', date: nm.date || todayStr(), clinic: '', doctor: '', notes: '', check: 1}, err: false});
+  }
+  upB += ok.length;
+  if (big.length) toast(`Пропущено файлов больше 25 МБ: ${big.length}`);
+  ui.dcheck = false; upDraw(); upPump();
+}
+// Из имени файла берём дату и название как запасной вариант: «2021-03-05 УЗИ почек.pdf», «05.03.2021_ОАК.jpg».
+function fileMeta(name) {
+  let b = String(name || '').replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[_]+/g, ' ').trim(), date = '';
+  const m = /(\d{4})[-.](\d{2})[-.](\d{2})|(\d{2})[-.](\d{2})[-.](\d{4})/.exec(b);
+  if (m) { date = m[1] ? `${m[1]}-${m[2]}-${m[3]}` : `${m[6]}-${m[5]}-${m[4]}`; b = b.replace(m[0], ' '); if (!(date > '1990' && date <= todayStr())) date = ''; }
+  b = b.replace(/^[\s.,-]+|[\s.,-]+$/g, '').replace(/\s+/g, ' ');
+  return {date, title: /^(img|scan|doc|photo|image|скан|dsc|pxl)?[\s\d-]*$/i.test(b) ? '' : b};
+}
+async function batchGuess(j) {
+  const f = j.d.src, pdf = f.type === 'application/pdf'; let text = '';
+  try {
+    const ocr = pdf ? (f.size < 8e6 ? [{data: await b64(f), mime: f.type}] : []) : [await shrink(f).catch(async () => ({data: await b64(f), mime: f.type}))];
+    if (ocr.length) text = (await remote('docOcr', {ocr})).text || '';
+  } catch (e) { /* не распозналось: остаются имя файла и метка «Проверить» */ }
+  const g = guessDoc(text), doc = j.doc;
+  if (g.person && PEOPLE.includes(g.person)) doc.person = g.person;
+  for (const k of ['title', 'date']) if (g[k] && (k !== 'title' || doc.title === 'Документ')) doc[k] = g[k];
+  if (g.clinic) doc.clinic = clinicName(g.clinic);
+  if (g.doctor) doc.doctor = g.doctor;
+  if (g.notes) doc.notes = g.notes;
+  doc.spec = autoSpec(doc.title, text);
+  j.ocr = false;
 }
 
 /* ---- черновик нового документа и форма ---- */
@@ -1064,6 +1109,7 @@ $('tabs').addEventListener('click', e => {
 $('main').addEventListener('click', e => {
   if (e.target.closest('#scan')) return startScan();
   if (e.target.closest('#allyears')) { ui.dyear = ''; return render(); }
+  if (e.target.closest('#chkbar')) { ui.dcheck = !ui.dcheck; scrollTo(0, 0); return render(); }
   const u = e.target.closest('[data-u]'); if (u) return upTap(u.dataset.u);
   const o = e.target.closest('[data-o]'); if (!o) return;
   if (lpFired) { lpFired = false; return; }
@@ -1172,6 +1218,7 @@ $('x-del').addEventListener('click', () => {
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
   {id: '2026-12-14f', date: '14 декабря', items: ['Анализы крови называются по тому, что в них сдано: «Витамин D», «ЛГ, ФСГ, Пролактин, Тестостерон» вместо общего «Содержание гормонов»', 'Долгое нажатие на документ включает выделение: отметьте несколько и нажмите «Отправить», например, чтобы переслать врачу']},
+  {id: '2026-12-14e', date: '14 декабря', items: ['В «Выбрать файл» можно отметить сразу много старых документов (долгое нажатие на первый). Они распознаются и сохраняются сами, по одному', 'Такие документы помечены «Проверить», а наверху списка кнопка «Проверить: N документов» — откройте, допишите и сохраните, метка уйдёт', 'Исходные файлы не трогаются: в StarMed сохраняется копия']},
   {id: '2026-12-14d', date: '14 декабря', items: ['Если приложение не узнало документ, «Сохранить» больше не открывает непонятный список: поле «Что это» подсвечивается и подсказывает, что вписать', 'Клиника подписывается коротко, по названию в кавычках: «LN CLINIC», «КДЛ Олимп»', 'Окно нового документа стало компактнее: всё, включая «Сохранить», помещается на экране']},
   {id: '2026-12-14b', date: '14 декабря', items: ['Убрана печатная распечатка первой страницей: документ сохраняется ровно так, как отсканирован']},
   {id: '2026-12-13h', date: '13 декабря', items: ['«Выйти из аккаунта» переехал в меню имени (нажмите на своё имя справа вверху) и теперь спрашивает подтверждение']},
