@@ -99,6 +99,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .seg button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:600;font-size:14px;padding:0 4px}
 .seg button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.dprev:empty{display:none}.dprev{margin:4px 0 12px}.dprev .cap{font-size:13px;color:var(--mute);margin-bottom:6px}.dprev img{display:block;width:100%;border-radius:12px;border:1px solid var(--line);margin-bottom:8px;cursor:zoom-in}.dprev .btn{width:100%}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .chk input{width:22px;height:22px;accent-color:var(--red)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.acts .pri{flex:1}
@@ -218,6 +219,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <label class="fld"><span>Клиника или лаборатория</span><input id="d-clinic"></label>
   <label class="fld"><span>Врач</span><input id="d-doctor"></label>
   <label class="fld"><span>Заметка</span><textarea id="d-notes" placeholder="Например, норма / повторить через полгода"></textarea></label>
+  <div class="dprev" id="d-prev"></div>
   <div class="acts"><button type="button" class="btn" id="d-cancel">Отмена</button><button class="btn pri" type="submit" id="d-save">Сохранить</button></div>
 </form></div>
 
@@ -772,8 +774,10 @@ async function scanCam() {
   const d = newDraft();
   try {
     d.src = await nativeBlob(r.pdf || r.pages[0]); d.srcMime = r.pdf ? 'application/pdf' : 'image/jpeg';
-    const ocr = [];
-    for (const pg of (r.pages || []).slice(0, 3)) ocr.push(await shrink(await nativeBlob(pg)));
+    const ocr = [], pages = [];
+    for (const pg of r.pages || []) pages.push(await nativeBlob(pg));
+    setPrev(d, pages);
+    for (const b of pages.slice(0, 3)) ocr.push(await shrink(b));
     upload(d, {ocr});
   } catch (e) { draftErr(d, e); }
 }
@@ -784,6 +788,7 @@ $('pick').addEventListener('change', async e => {
   try {
     const pdf = f.type === 'application/pdf';
     d.src = f; d.srcMime = f.type || 'application/pdf';
+    setPrev(d, pdf ? [] : [f]);
     let ocr = [];
     if (pdf) { if (f.size < 8e6) ocr = [{data: await b64(f), mime: f.type}]; } else ocr = [await shrink(f).catch(async () => ({data: await b64(f), mime: f.type}))];
     upload(d, {ocr});
@@ -803,7 +808,24 @@ function dropDraft() {
   if (d && d.isNew && d.id) remote('docDiscard', {id: d.id}).catch(() => {});
 }
 const DF = ['title', 'date', 'clinic', 'doctor', 'notes'];
+/* Просмотр скана под полями: проверить дату и прочее. Нажатие — открыть крупно (с приближением) в просмотрщике телефона. */
+let prevUrls = [];
+function setPrev(d, imgs) {
+  if (draft !== d) return;
+  prevUrls.forEach(u => URL.revokeObjectURL(u)); prevUrls = imgs.map(b => URL.createObjectURL(b));
+  d.prevImgs = imgs;
+  $('d-prev').innerHTML = imgs.length
+    ? `<div class="cap">Скан${imgs.length > 1 ? ` (${imgs.length} стр.)` : ''} — нажмите, чтобы приблизить</div>` + prevUrls.map((u, i) => `<img src="${u}" data-pi="${i}" alt="Страница ${i + 1}">`).join('')
+    : (d.srcMime === 'application/pdf' ? '<div class="cap">Скан</div><button type="button" class="btn" data-pi="pdf">Открыть скан, чтобы проверить</button>' : '');
+}
+$('d-prev').addEventListener('click', async e => {
+  const t = e.target.closest('[data-pi]'), d = draft; if (!t || !d) return;
+  const pdf = t.dataset.pi === 'pdf', blob = pdf ? d.src : d.prevImgs[+t.dataset.pi], mime = pdf ? 'application/pdf' : (blob.type || 'image/jpeg');
+  if (SCAN) { try { await SCAN.open({data: await b64(blob), name: pdf ? 'скан.pdf' : 'скан.jpg', mime, share: false}); } catch (x) { toast(x.message); } return; }
+  window.open(pdf ? URL.createObjectURL(blob) : prevUrls[+t.dataset.pi], '_blank');
+});
 function openDocForm(d) {
+  $('d-prev').innerHTML = '';
   $('dT').textContent = d.isNew ? 'Новый документ' : 'Изменить документ';
   $('d-st').innerHTML = d.isNew ? '' : esc(d.name || '');
   for (const k of DF) $('d-' + k).value = d[k] || '';
@@ -1090,7 +1112,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
-  {id: '2026-12-14c', date: '14 декабря', items: ['Все страницы документа теперь листы A4: скан и фото ровно по ширине листа, широкие снимки (например, УЗИ) прижаты к верху']},
+  {id: '2026-12-14c', date: '14 декабря', items: ['Все страницы документа теперь листы A4: скан и фото ровно по ширине листа, широкие снимки (например, УЗИ) прижаты к верху', 'При добавлении документа под полями виден сам скан — нажмите на него, чтобы приблизить и проверить дату и остальное']},
   {id: '2026-12-14b', date: '14 декабря', items: ['Убрана печатная распечатка первой страницей: документ сохраняется ровно так, как отсканирован']},
   {id: '2026-12-13h', date: '13 декабря', items: ['«Выйти из аккаунта» переехал в меню имени (нажмите на своё имя справа вверху) и теперь спрашивает подтверждение']},
   {id: '2026-12-13g', date: '13 декабря', items: ['Аккуратная подсказка после удаления: по центру название, статус и кнопка «Отменить удаление»']},
