@@ -95,6 +95,9 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .fld>span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 .fld input,.fld select,.fld textarea{width:100%;font-size:16px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:11px 12px}
 .fld textarea{min-height:64px;resize:vertical}
+.fld.bad input{border-color:#e0464e;background:#fff2f3}
+.fld .fmiss{display:none;font-size:13px;color:#d0343c;margin-top:5px}
+.fld.bad .fmiss{display:block}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seg button{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:600;font-size:14px;padding:0 4px}
 .seg button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
@@ -212,7 +215,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <h2 id="dT">Новый документ</h2>
   <p class="dst" id="d-st"></p>
   <div class="fld"><span>Чей документ</span><div class="seg" id="d-person"><button type="button" data-p="Евгений">Евгений</button><button type="button" data-p="Марина">Марина</button><button type="button" data-p="Даниил">Даниил</button></div></div>
-  <label class="fld"><span>Что это</span><input id="d-title" list="dtypes" placeholder="Например, УЗИ брюшной полости"><datalist id="dtypes"></datalist></label>
+  <label class="fld" id="f-title"><span>Что это</span><input id="d-title" list="dtypes" placeholder="Например, УЗИ брюшной полости"><datalist id="dtypes"></datalist><small class="fmiss">Приложение не узнало, что это за документ. Впишите название, например «УЗИ почек» или «ОАК», и нажмите «Сохранить» ещё раз.</small></label>
   <label class="fld"><span>Направление</span><select id="d-spec"></select></label>
   <label class="fld"><span>Дата исследования</span><input id="d-date" type="date"></label>
   <label class="fld"><span>Клиника или лаборатория</span><input id="d-clinic"></label>
@@ -805,6 +808,7 @@ function dropDraft() {
 const DF = ['title', 'date', 'clinic', 'doctor', 'notes'];
 function openDocForm(d) {
   $('dT').textContent = d.isNew ? 'Новый документ' : 'Изменить документ';
+  $('f-title').classList.remove('bad');
   $('d-st').innerHTML = d.isNew ? '' : esc(d.name || '');
   for (const k of DF) $('d-' + k).value = d[k] || '';
   $('dtypes').innerHTML = DTYPES.map(x => `<option value="${esc(x)}">`).join('');
@@ -876,10 +880,17 @@ function guessDoc(text) {
   if (dates.length) g.date = dates.sort().pop();
   const lines = raw.split(/\n/).map(x => x.trim()).filter(Boolean);
   const cl = lines.find(x => /клиник|медицинск\S* центр|медцентр|больниц|поликлиник|лаборатор|диагностическ|госпитал|invitro|инвитро|олимп|\bkdl\b|гемотест|\bтоо\b|\bгкп\b/i.test(x) && x.length < 90);
-  if (cl) g.clinic = cl.replace(/^[^A-Za-zА-Яа-яЁё"«]+/, '');
+  if (cl) g.clinic = clinicName(cl);
   const dr = /врач[^\n:]{0,30}[:\s]\s*([А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?\s+[А-ЯЁ]\.\s?[А-ЯЁ]\.?)/.exec(raw) || /([А-ЯЁ][а-яё]+\s+[А-ЯЁ]\.\s?[А-ЯЁ]\.)/.exec(raw.slice(raw.search(/врач/i) >= 0 ? raw.search(/врач/i) : raw.length));
   if (dr) g.doctor = dr[1];
   return g;
+}
+
+// Короткие имена клиник: что узнаём в тексте → как подписываем
+const CLINICS = [[/олимп|olymp/i, 'Olymp']];
+function clinicName(s) {
+  const a = CLINICS.find(([r]) => r.test(s)); if (a) return a[1];
+  return s.replace(/^[^A-Za-zА-Яа-яЁё"«]+/, '').replace(/[,;]?\s*(тел|т\.|телефон|адрес|г\.)[\s\S]*$/i, '').replace(/[\s,;:.-]+$/, '');
 }
 
 async function docSubmit(e) {
@@ -888,7 +899,8 @@ async function docSubmit(e) {
   if (d.uploading) return toast('Подождите, текст ещё распознаётся.');
   if (d.saving) return;
   for (const k of DF) d[k] = $('d-' + k).value.trim();
-  if (!d.title) return $('d-title').focus();
+  { const a = CLINICS.find(([r]) => r.test(d.clinic)); if (a) d.clinic = a[1]; }
+  if (!d.title) { $('f-title').classList.add('bad'); $('f-title').scrollIntoView({block: 'center', behavior: 'smooth'}); return; }
   const doc = {id: d.id, person: d.person, title: d.title, spec: $('d-spec').value, date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes};
   if (d.isNew && d.src) return saveNew(d, doc);
   if (!d.id) return toast('Скан не загрузился. Закройте окно и попробуйте ещё раз.');
@@ -973,7 +985,7 @@ $('main').addEventListener('click', e => {
 });
 $('d-person').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && draft) { draft.person = b.dataset.p; draft.touched.person = true; dSegs(); } });
 for (const k of DF) $('d-' + k).addEventListener('input', () => { if (draft) draft.touched[k] = true; });
-$('d-title').addEventListener('input', () => { if (draft && !draft.touched.spec) $('d-spec').value = autoSpec($('d-title').value, draft.text); });
+$('d-title').addEventListener('input', () => { $('f-title').classList.remove('bad'); if (draft && !draft.touched.spec) $('d-spec').value = autoSpec($('d-title').value, draft.text); });
 $('d-spec').addEventListener('change', () => { if (draft) draft.touched.spec = true; });
 $('dform').addEventListener('submit', docSubmit);
 $('d-cancel').addEventListener('click', closeAll);
@@ -1071,6 +1083,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-14d', date: '14 декабря', items: ['Если приложение не узнало документ, «Сохранить» больше не открывает непонятный список: поле «Что это» подсвечивается и подсказывает, что вписать', 'Клиника «КДЛ Олимп» теперь подписывается коротко: Olymp']},
   {id: '2026-12-14b', date: '14 декабря', items: ['Убрана печатная распечатка первой страницей: документ сохраняется ровно так, как отсканирован']},
   {id: '2026-12-13h', date: '13 декабря', items: ['«Выйти из аккаунта» переехал в меню имени (нажмите на своё имя справа вверху) и теперь спрашивает подтверждение']},
   {id: '2026-12-13g', date: '13 декабря', items: ['Аккуратная подсказка после удаления: по центру название, статус и кнопка «Отменить удаление»']},
