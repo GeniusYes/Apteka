@@ -100,6 +100,10 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 #dform .fld input,#dform .fld select{padding:7px 12px;height:40px}#dform .seg button{height:38px}
 #dform .fld textarea{min-height:40px;height:40px;padding:8px 12px}#dform .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #dform .acts{margin-top:4px}
+.trow{display:flex;gap:8px;align-items:center}.trow input{flex:1;min-width:0}
+.icb{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-size:20px;line-height:1;padding:0}
+.icgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}.icgrid[hidden]{display:none}
+.icgrid button{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:19px;padding:0}.icgrid button.on{border-color:var(--red);background:light-dark(#e2f7fb,#0f3640);box-shadow:0 0 0 1px var(--red)}
 .fld.bad input{border-color:#e0464e;background:#fff2f3}
 .fld .fmiss{display:none;font-size:13px;color:#d0343c;margin-top:5px}
 .fld.bad .fmiss{display:block}
@@ -229,7 +233,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <h2 id="dT">Новый документ</h2>
   <p class="dst" id="d-st"></p>
   <div class="fld"><span>Чей документ</span><div class="seg" id="d-person"><button type="button" data-p="Евгений">Евгений</button><button type="button" data-p="Марина">Марина</button><button type="button" data-p="Даниил">Даниил</button></div></div>
-  <label class="fld" id="f-title"><span>Что это</span><input id="d-title" list="dtypes" placeholder="Например, УЗИ брюшной полости"><datalist id="dtypes"></datalist><small class="fmiss">Не распознано — впишите, что это</small></label>
+  <div class="fld" id="f-title"><span>Что это</span><div class="trow"><button type="button" class="icb" id="d-icon" title="Значок">📄</button><input id="d-title" list="dtypes" placeholder="Например, УЗИ брюшной полости"><datalist id="dtypes"></datalist></div><div class="icgrid" id="d-icons" hidden></div><small class="fmiss">Не распознано — впишите, что это</small></div>
   <div class="duo"><label class="fld"><span>Направление</span><select id="d-spec"></select></label>
   <label class="fld"><span>Дата</span><input id="d-date" type="date"></label></div>
   <label class="fld"><span>Клиника или лаборатория</span><input id="d-clinic"></label>
@@ -623,9 +627,12 @@ const SCAN = NATIVE && Capacitor.isPluginAvailable && Capacitor.isPluginAvailabl
 const DTYPES = ['ОАК', 'Биохимия крови', 'ОАМ', 'Гормоны щитовидной железы', 'Коагулограмма', 'Анализ кала', 'УЗИ брюшной полости', 'УЗИ щитовидной железы', 'УЗИ почек', 'УЗИ малого таза', 'УЗИ молочных желез', 'ЭхоКГ', 'ЭКГ', 'МРТ', 'КТ', 'Рентген', 'Флюорография', 'Выписка', 'Заключение врача', 'Справка', 'Рецепт', 'Прививки'];
 const myPerson = () => { const n = who(S.user); return PEOPLE.includes(n) ? n : PEOPLE[0]; };
 const fmtD = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
-const DICON = [[/узи|эхо|ультразв/, '📡'], [/экг|кардио/, '❤️'], [/мрт|кт\b|рентген|флюор|томогр/, '🩻'], [/кров|оак|биохим|гормон|коагул|ттг|антител|пцр/, '🩸'], [/моч|оам|кал\b/, '🧪'], [/привив|вакцин/, '💉'], [/рецепт/, '💊'], [/выписк|эпикриз|заключ|консульт|справк/, '📋']];
+const DICON = [[/узи|эхо|ультразв/, '📡'], [/экг|кардио/, '❤️'], [/мрт|кт\b|рентген|флюор|томогр/, '🩻'], [/мазок|посев|соскоб|цитолог/, '🧫'], [/кров|оак|биохим|гормон|коагул|ттг|антител|пцр|витамин|\bлг\b|фсг|пролактин|тестостерон|ферритин|инсулин|эстрадиол|кортизол|\bпса\b|hba1c/, '🩸'], [/моч|оам|кал\b/, '🧪'], [/привив|вакцин/, '💉'], [/рецепт/, '💊'], [/выписк|эпикриз|заключ|консульт|справк/, '📋']];
 DICON.forEach(x => { x[0] = cyr(x[0]); });
 const dIcon = t => (DICON.find(([r]) => r.test(norm(t))) || [0, '📄'])[1];
+const docIco = d => d.icon || dIcon(d.title);
+// Значки, которые можно выбрать вручную в «Изменить».
+const ICONS = ['🩸', '🧪', '🧫', '🦠', '📡', '🩻', '❤️', '🧠', '🫁', '🦷', '👁️', '🦴', '💉', '💊', '📋', '📄'];
 /* Направления (метки). Ставятся автоматически по названию и тексту, при сохранении можно поменять. */
 const SPECS = [
   ['Урология', /почк|почек|мочев\S* пузыр|простат|мошонк|яичк|уролог|спермогр|\bпса\b|\bpsa\b/],
@@ -725,7 +732,7 @@ const CLINIC_JUNK = cyr(/\b(ТОО|ГКП|РГП|АО|ИП|ООО|на ПХВ|н
 const shortClinic = c => String(c || '').replace(CLINIC_JUNK, ' ').replace(/[«»"“”]/g, '').replace(/\s+/g, ' ').trim();
 function docCard(d) {
   const sub = [fmtD(d.date), shortClinic(d.clinic)].filter(Boolean).join(' · ');
-  const on = ui.sel && ui.sel.has(d.id), ic = ui.sel ? `<span class="selc">${on ? '✓' : ''}</span>` : `<span class="dic1">${dIcon(d.title)}</span>`;
+  const on = ui.sel && ui.sel.has(d.id), ic = ui.sel ? `<span class="selc">${on ? '✓' : ''}</span>` : `<span class="dic1">${docIco(d)}</span>`;
   return `<article class="doc1${on ? ' sel' : ''}" data-o="${esc(d.id)}">${ic}<b>${esc(shortTitle(d.title))}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}${d.check ? '<span class="tochk">Проверить</span>' : ''}</article>`;
 }
 /* очередь сохранения: окно закрывается сразу, документ сохраняется в фоне, можно сканировать следующий */
@@ -951,6 +958,7 @@ function openDocForm(d) {
   $('d-prev').innerHTML = '';
   $('dT').textContent = d.isNew ? 'Новый документ' : 'Изменить документ';
   $('f-title').classList.remove('bad');
+  $('d-icons').hidden = true; icDraw(d);
   $('d-notes').style.height = '';
   $('d-st').innerHTML = d.isNew ? '' : esc(d.name || '');
   for (const k of DF) $('d-' + k).value = d[k] || '';
@@ -1060,7 +1068,7 @@ async function docSubmit(e) {
   for (const k of DF) d[k] = $('d-' + k).value.trim();
   { const a = CLINICS.find(([r]) => r.test(d.clinic)); if (a) d.clinic = a[1]; }
   if (!d.title) { $('f-title').classList.add('bad'); $('f-title').scrollIntoView({block: 'center', behavior: 'smooth'}); return; }
-  const doc = {id: d.id, person: d.person, title: d.title, spec: $('d-spec').value, date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes};
+  const doc = {id: d.id, person: d.person, title: d.title, spec: $('d-spec').value, date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes, icon: d.icon || ''};
   if (d.isNew && d.src) return saveNew(d, doc);
   if (!d.id) return toast('Скан не загрузился. Закройте окно и попробуйте ещё раз.');
   if (!d.confirmed) {
@@ -1197,10 +1205,21 @@ $('main').addEventListener('click', e => {
   if (ui.sel) return selToggle(o.dataset.o);
   openDoc(o.dataset.o);
 });
+function icDraw(d) {
+  const cur = d.icon || dIcon($('d-title').value);
+  $('d-icon').textContent = cur;
+  $('d-icons').innerHTML = ICONS.map(x => `<button type="button" data-ic="${x}" class="${x === cur ? 'on' : ''}">${x}</button>`).join('');
+}
+$('d-icon').addEventListener('click', e => { e.preventDefault(); $('d-icons').hidden = !$('d-icons').hidden; });
+$('d-icons').addEventListener('click', e => {
+  e.preventDefault(); const b = e.target.closest('[data-ic]'); if (!b || !draft) return;
+  draft.icon = b.dataset.ic === dIcon($('d-title').value) ? '' : b.dataset.ic; draft.touched.icon = true;
+  icDraw(draft); $('d-icons').hidden = true;
+});
 $('d-notes').addEventListener('input', e => { const t = e.target; t.style.height = '40px'; t.style.height = Math.min(t.scrollHeight + 2, 160) + 'px'; });
 $('d-person').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && draft) { draft.person = b.dataset.p; draft.touched.person = true; dSegs(); } });
 for (const k of DF) $('d-' + k).addEventListener('input', () => { if (draft) draft.touched[k] = true; });
-$('d-title').addEventListener('input', () => { $('f-title').classList.remove('bad'); if (draft && !draft.touched.spec) $('d-spec').value = autoSpec($('d-title').value, draft.text); });
+$('d-title').addEventListener('input', () => { $('f-title').classList.remove('bad'); if (draft) icDraw(draft); if (draft && !draft.touched.spec) $('d-spec').value = autoSpec($('d-title').value, draft.text); });
 $('d-spec').addEventListener('change', () => { if (draft) draft.touched.spec = true; });
 $('dform').addEventListener('submit', docSubmit);
 $('d-cancel').addEventListener('click', closeAll);
@@ -1211,7 +1230,7 @@ $('x-ok').addEventListener('click', async () => {
   $('xveil').classList.remove('open'); syncBack();
   d.check = 0; render();
   try {
-    S = await remote('docSave', {doc: {id: d.id, person: d.person, title: d.title, spec: d.spec || specOf(d), date: d.date, clinic: d.clinic, doctor: d.doctor, notes: d.notes}});
+    S = await remote('docSave', {doc: {id: d.id, person: d.person, title: d.title, spec: d.spec || specOf(d), date: d.date, clinic: d.clinic, doctor: d.doctor, notes: d.notes, icon: d.icon || ''}});
     ls.set('apteka-cache', S); toast(`${d.title}\nпроверен`);
   } catch (e) { d.check = 1; toast(`${d.title}\nне получилось: ${e.message}`); }
   render();
@@ -1286,6 +1305,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-15c', date: '15 декабря', items: ['Значок документа можно выбрать самому: в «Изменить» нажмите на значок слева от названия', 'Превью первой страницы теперь берётся у Google Диска — появляется быстрее']},
   {id: '2026-12-15b', date: '15 декабря', items: ['Приложение всегда светлое, даже если на телефоне включена тёмная тема']},
   {id: '2026-12-15a', date: '15 декабря', items: ['В карточке документа видна его первая страница — нажмите на неё, чтобы открыть целиком', 'При добавлении PDF-файла в форме тоже видна первая страница']},
   {id: '2026-12-14j', date: '14 декабря', items: ['Новый цвет приложения — лазурный (идея Марины)', 'Выделенный документ в тёмной теме больше не бледнеет']},
