@@ -3,7 +3,7 @@
   "appName": "StarMed",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#d7262e"
+    "backgroundColor": "#ffffff"
   },
   "plugins": {
     "GoogleAuth": {
