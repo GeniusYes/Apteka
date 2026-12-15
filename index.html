@@ -1091,17 +1091,21 @@ const prevW = () => Math.min(1400, Math.round(Math.min(innerWidth, 600) * (devic
 const xPrevCache = new Map();
 async function showDocPrev(d) {
   const box = $('x-prev'), id = d.id;
-  const draw = c => { if (ui.docId === id) box.innerHTML = `<div class="cap">${c.pages > 1 ? `Страница 1 из ${c.pages}` : 'Документ'} — нажмите, чтобы открыть</div><img src="${c.url}" data-xp="1" alt="Документ">`; };
+  const draw = c => { if (ui.docId === id) box.innerHTML = `<div class="cap">${c.pages > 1 ? `Страница 1 из ${c.pages}` : 'Первая страница'} — нажмите, чтобы открыть</div><img src="${c.url}" data-xp="1" alt="Документ">`; };
   if (xPrevCache.has(id)) return draw(xPrevCache.get(id));
   box.innerHTML = '<div class="cap"><span class="spin"></span>Загружаю превью…</div>';
   try {
-    const f = await remote('docFile', {id}), blob = fromB64(f.data, f.mime);
-    let c;
-    if (/pdf/.test(f.mime)) { const r = await pdfFirstPage(blob, prevW()); c = {url: URL.createObjectURL(r.img), pages: r.pages}; }
-    else c = {url: URL.createObjectURL(blob), pages: 1};
+    let c = null;
+    // Сначала картинка от Google Диска (быстро); если её нет — рисуем первую страницу сами.
+    try { const t = await remote('docThumb', {id, size: prevW()}); if (t && t.data) c = {url: URL.createObjectURL(fromB64(t.data, t.mime)), pages: 0}; } catch (e) {}
+    if (!c) {
+      const f = await remote('docFile', {id}), blob = fromB64(f.data, f.mime);
+      if (/pdf/.test(f.mime)) { const r = await pdfFirstPage(blob, prevW()); c = {url: URL.createObjectURL(r.img), pages: r.pages}; }
+      else c = {url: URL.createObjectURL(blob), pages: 1};
+    }
     if (xPrevCache.size > 12) { const [k, v] = xPrevCache.entries().next().value; URL.revokeObjectURL(v.url); xPrevCache.delete(k); }
     xPrevCache.set(id, c); draw(c);
-  } catch (e) { if (ui.docId === id) box.innerHTML = ''; }
+  } catch (e) { if (ui.docId === id) box.innerHTML = `<div class="cap">Превью не загрузилось: ${esc(e.message || String(e))}</div>`; }
 }
 $('x-prev').addEventListener('click', e => { if (e.target.closest('[data-xp]')) docFile(ui.docId, false); });
 const loadPdfLib = () => pdfLib ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = () => { pdfLib = null; rej(new Error('не загрузилась библиотека PDF')); }; document.head.appendChild(s); });

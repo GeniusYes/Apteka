@@ -28,7 +28,7 @@ var DRAFT_PREFIX = '_скан ';                     // загруженный, 
 var DOCS_CACHE_SEC = 600;
 
 function doGet() {
-  return json_({ok: true, app: 'apteka', v: 6});
+  return json_({ok: true, app: 'apteka', v: 7});
 }
 
 function doPost(e) {
@@ -361,6 +361,17 @@ function docsRoute_(user, action, p) {
   if (action === 'docFile') {
     var ff = docFile_(p.id, false).file;
     return {name: ff.getName(), mime: ff.getMimeType(), data: Utilities.base64Encode(ff.getBlob().getBytes())};
+  }
+  if (action === 'docThumb') {
+    // Картинка первой страницы, которую Google Диск сам делает для PDF и фото: быстро, без скачивания файла.
+    var tf = docFile_(p.id, false).file, auth = {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()};
+    var meta = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + tf.getId() + '?fields=thumbnailLink', {headers: auth, muteHttpExceptions: true});
+    var link = meta.getResponseCode() === 200 ? JSON.parse(meta.getContentText()).thumbnailLink : '';
+    if (!link) return {none: true};
+    var im = UrlFetchApp.fetch(link.replace(/=s\d+$/, '') + '=s' + Math.min(1600, Number(p.size) || 1000), {headers: auth, muteHttpExceptions: true});
+    if (im.getResponseCode() !== 200) return {none: true};
+    var ib = im.getBlob();
+    return {data: Utilities.base64Encode(ib.getBytes()), mime: ib.getContentType() || 'image/jpeg'};
   }
   if (action === 'docOcr') {
     var tx = '', er = '';
