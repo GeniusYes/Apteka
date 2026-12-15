@@ -108,7 +108,11 @@ jobs:
               open(p, 'w').write(g)
           p = 'android/variables.gradle'; v = open(p).read()
           v, n = re.subn(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 26', v); assert n == 1, n
+          # Модуль обновлений Capgo 6.53 (androidx.work 2.10) требует компиляции под Android 15 (API 35); targetSdk не меняем.
+          v, n = re.subn(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 35', v); assert n == 1, n
           open(p, 'w').write(v)
+          gp = 'android/gradle.properties'; gpt = open(gp).read()
+          if 'suppressUnsupportedCompileSdk' not in gpt: open(gp, 'a').write('\nandroid.suppressUnsupportedCompileSdk=35\n')
           # Папка cache/share должна быть доступна через FileProvider (открыть/поделиться PDF).
           p = 'android/app/src/main/res/xml/file_paths.xml'; x = open(p).read()
           if 'cache-path' not in x:
