@@ -697,9 +697,9 @@ function askLogout() {
 }
 $('who').addEventListener('click', e => {
   if (!$('pop').hidden) return closePop();
-  const all = S.docs || [], out = ['__out', 'Выйти из аккаунта', undefined, 'out'];
-  const items = ui.view === 'docs' ? [...PEOPLE.map(p => [p, p, all.filter(d => d.person === p).length]), out] : [out];
-  openPop($('who'), items, ui.view === 'docs' ? curPerson() : '', v => { if (v === '__out') return askLogout(); ui.dperson = v; scrollTo(0, 0); render(); });
+  const all = S.docs || [], out = ['__out', 'Выйти из аккаунта', undefined, 'out'], upd = NATIVE ? [['__upd', `Обновить приложение (версия ${verLabel()})`]] : [];
+  const items = ui.view === 'docs' ? [...PEOPLE.map(p => [p, p, all.filter(d => d.person === p).length]), ...upd, out] : [...upd, out];
+  openPop($('who'), items, ui.view === 'docs' ? curPerson() : '', v => { if (v === '__out') return askLogout(); if (v === '__upd') return checkUpdate(true); ui.dperson = v; scrollTo(0, 0); render(); });
   $('who').classList.add('open');
 });
 $('quick').addEventListener('click', e => {
@@ -1369,6 +1369,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-15h', date: '15 декабря', items: ['Обновления теперь включаются сразу при следующем запуске, а в меню имени (справа вверху) есть «Обновить приложение» с датой текущей версии']},
   {id: '2026-12-15g', date: '15 декабря', items: ['Выделенные долгим нажатием документы можно удалить разом — кнопка 🗑 рядом с «Отправить», с подтверждением. Снять выделение — ✕', 'Если выбрать файл, который уже загружен, приложение скажет об этом ещё до распознавания (работает для файлов, загруженных с этого обновления)', 'После «Изменить» — и сохранения, и отмены — вы возвращаетесь в карточку документа, а не на главную']},
   {id: '2026-12-15f', date: '15 декабря', items: ['Можно создать свой тег направления: в «Изменить» → «＋ добавить» впишите его в поле «＋ свой тег». Он появится в списке и в фильтре']},
   {id: '2026-12-15e', date: '15 декабря', items: ['Карточка документа стала компактнее: направления показаны тегами, убраны строки «Чей» и «Файл»']},
@@ -1427,17 +1428,28 @@ $('gbtn').addEventListener('click', e => {
 // тихо скачивает её и включает при следующем открытии.
 const WEB_VERSION = '__WEB_VERSION__';
 const WEB_TIME = Number('__WEB_TIME__') || 0;
-async function checkUpdate() {
-  const up = NATIVE && Capacitor.Plugins.CapacitorUpdater; if (!up) return;
+const BOOT_T = Date.now();
+const verLabel = () => WEB_TIME ? new Date(WEB_TIME * 1000).toLocaleString('ru-RU', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}).replace(',', '') : 'тестовая';
+let updBusy = false;
+// now = true: применить сразу (кнопка в меню или скачано ещё в прошлый раз — сразу после запуска).
+// Иначе обновление включится, когда приложение уйдёт в фон или его закроют.
+async function checkUpdate(now) {
+  const up = NATIVE && Capacitor.Plugins.CapacitorUpdater; if (!up || updBusy) return;
   try { await up.notifyAppReady(); } catch (e) {}
+  updBusy = true;
   try {
     const m = await (await fetch('https://geniusyes.github.io/Apteka/updates/version.json?t=' + Date.now(), {cache: 'no-store'})).json();
-    if (!m || !m.version || !m.url || m.version === WEB_VERSION || !(Number(m.time) > WEB_TIME)) return;
+    if (!m || !m.version || !m.url || m.version === WEB_VERSION || !(Number(m.time) > WEB_TIME)) { if (now) toast(`У вас последняя версия (от ${verLabel()})`); return; }
     let b = null;
-    try { b = ((await up.list()).bundles || []).find(x => x.version === m.version && x.status === 'success') || null; } catch (e) {}
-    if (!b) b = await up.download({url: m.url, version: m.version});
-    if (b && b.id) await up.next({id: b.id});
-  } catch (e) {}
+    try { b = ((await up.list()).bundles || []).find(x => x.version === m.version && /success|pending/.test(x.status)) || null; } catch (e) {}
+    const ready = !!b;  // уже скачано в прошлый раз
+    if (!b) { if (now) toast('Скачиваю обновление…', null, 60000); b = await up.download({url: m.url, version: m.version}); }
+    if (!b || !b.id) return;
+    // Только что открыли приложение (ничего ещё не начали делать) или нажали «Обновить» — включаем сразу.
+    if (now || ready && Date.now() - BOOT_T < 8000 && !document.querySelector('.veil.open')) await up.set({id: b.id});
+    else await up.next({id: b.id});
+  } catch (e) { if (now) toast('Не получилось обновить: ' + (e.message || e)); }
+  finally { updBusy = false; }
 }
 
 if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
