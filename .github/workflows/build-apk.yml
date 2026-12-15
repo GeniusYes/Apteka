@@ -122,10 +122,10 @@ jobs:
           if 'server_client_id' not in x:
               x = x.replace('</resources>', '    <string name="server_client_id">40855097002-9cjvld1k8m0pr392tv7t2of63f6n4ehi.apps.googleusercontent.com</string>\n</resources>')
               open(p, 'w').write(x)
-          # Красная шторка сверху, как шапка приложения; светлая панель снизу.
+          # Лазурная шторка сверху (тёмные значки), как шапка приложения; светлая панель снизу.
           p = 'android/app/src/main/res/values/styles.xml'; s = open(p).read()
           items = ('<item name="android:statusBarColor">#00c4e1</item>'
-                   '<item name="android:windowLightStatusBar">false</item>'
+                   '<item name="android:windowLightStatusBar">true</item>'
                    '<item name="android:forceDarkAllowed">false</item>')
           s, n = re.subn(r'(<style name="AppTheme[^"]*"[^>]*>)', r'\1' + items, s)
           assert n >= 2, n

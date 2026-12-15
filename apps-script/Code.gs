@@ -28,7 +28,7 @@ var DRAFT_PREFIX = '_скан ';                     // загруженный, 
 var DOCS_CACHE_SEC = 600;
 
 function doGet() {
-  return json_({ok: true, app: 'apteka', v: 6});
+  return json_({ok: true, app: 'apteka', v: 7});
 }
 
 function doPost(e) {
@@ -277,7 +277,7 @@ function docInfo_(file, person) {
     date: m ? m[1] : Utilities.formatDate(file.getDateCreated(), TZ, 'yyyy-MM-dd'),
     title: (m ? m[2] : base).trim() || 'Документ',
     spec: meta.spec || '', clinic: meta.clinic || '', doctor: meta.doctor || '', notes: meta.notes || '',
-    by: meta.by || '', at: meta.at || '', check: meta.check ? 1 : 0
+    by: meta.by || '', at: meta.at || '', check: meta.check ? 1 : 0, icon: meta.icon || ''
   };
 }
 
@@ -341,7 +341,8 @@ function cleanDoc_(d) {
     person: PEOPLE.indexOf(d.person) >= 0 ? d.person : PEOPLE[0],
     title: t(d.title, 120).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Документ',
     date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
-    spec: t(d.spec, 40), clinic: t(d.clinic), doctor: t(d.doctor), notes: t(d.notes, 1000),
+    spec: t(d.spec, 200), clinic: t(d.clinic), doctor: t(d.doctor), notes: t(d.notes, 1000),
+    icon: t(d.icon, 8),
     check: d.check ? 1 : 0  // загружен пачкой, ждёт проверки; при сохранении из формы метка снимается
   };
 }
@@ -361,6 +362,17 @@ function docsRoute_(user, action, p) {
   if (action === 'docFile') {
     var ff = docFile_(p.id, false).file;
     return {name: ff.getName(), mime: ff.getMimeType(), data: Utilities.base64Encode(ff.getBlob().getBytes())};
+  }
+  if (action === 'docThumb') {
+    // Картинка первой страницы, которую Google Диск сам делает для PDF и фото: быстро, без скачивания файла.
+    var tf = docFile_(p.id, false).file, auth = {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()};
+    var meta = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + tf.getId() + '?fields=thumbnailLink', {headers: auth, muteHttpExceptions: true});
+    var link = meta.getResponseCode() === 200 ? JSON.parse(meta.getContentText()).thumbnailLink : '';
+    if (!link) return {none: true};
+    var im = UrlFetchApp.fetch(link.replace(/=s\d+$/, '') + '=s' + Math.min(1600, Number(p.size) || 1000), {headers: auth, muteHttpExceptions: true});
+    if (im.getResponseCode() !== 200) return {none: true};
+    var ib = im.getBlob();
+    return {data: Utilities.base64Encode(ib.getBytes()), mime: ib.getContentType() || 'image/jpeg'};
   }
   if (action === 'docOcr') {
     var tx = '', er = '';
@@ -413,7 +425,7 @@ function docsRoute_(user, action, p) {
         if (found.person !== d.person) f.moveTo(dest);
       }
       f.setName(uniqueName_(dest, d.date + ' ' + d.title + (ext_(f.getName()) || '.pdf'), f.getId()));
-      var meta = {spec: d.spec, clinic: d.clinic, doctor: d.doctor, notes: d.notes, check: d.check, by: user, at: stamp_()};
+      var meta = {spec: d.spec, clinic: d.clinic, doctor: d.doctor, notes: d.notes, icon: d.icon, check: d.check, by: user, at: stamp_()};
       Object.keys(meta).forEach(function (k) { if (!meta[k]) delete meta[k]; });
       f.setDescription(JSON.stringify(meta));
       log_(db, user, found.person ? 'Документ изменён' : 'Документ добавлен', d.date + ' ' + d.title, d.person);

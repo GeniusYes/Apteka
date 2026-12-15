@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--page:light-dark(#f4f5f7,#0d0e10);--ink:light-dark(#1b1d22,#eceef2);--mute:light-dark(#656a75,#9aa0ab);--line:light-dark(#e3e5e9,#2a2c32);--soft:light-dark(#f5f5f7,#1c1d21);--red:#00c4e1;--on:#05323c;--red2:light-dark(#00788a,#4fd8ef);--dng:light-dark(#c62828,#ef5a60);--amb:light-dark(#a25e00,#f0a63a);--ambbg:light-dark(#fff3df,#3a2a12);--okc:light-dark(#1f6b45,#6fd19c);--okbg:light-dark(#e6f4ec,#14301f);--nobg:light-dark(#eceef1,#2a2c32);--kid:light-dark(#2459c4,#8fb4ff);--kidbg:light-dark(#e8efff,#1b2540)}
+:root{color-scheme:light;--bg:light-dark(#ffffff,#121316);--page:light-dark(#f4f5f7,#0d0e10);--ink:light-dark(#1b1d22,#eceef2);--mute:light-dark(#656a75,#9aa0ab);--line:light-dark(#e3e5e9,#2a2c32);--soft:light-dark(#f5f5f7,#1c1d21);--red:#00c4e1;--on:#05323c;--red2:light-dark(#00788a,#4fd8ef);--dng:light-dark(#c62828,#ef5a60);--amb:light-dark(#a25e00,#f0a63a);--ambbg:light-dark(#fff3df,#3a2a12);--okc:light-dark(#1f6b45,#6fd19c);--okbg:light-dark(#e6f4ec,#14301f);--nobg:light-dark(#eceef1,#2a2c32);--kid:light-dark(#2459c4,#8fb4ff);--kidbg:light-dark(#e8efff,#1b2540)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 input[type=search]::-webkit-search-cancel-button{display:none}
@@ -100,6 +100,12 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 #dform .fld input,#dform .fld select{padding:7px 12px;height:40px}#dform .seg button{height:38px}
 #dform .fld textarea{min-height:40px;height:40px;padding:8px 12px}#dform .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #dform .acts{margin-top:4px}
+.trow{display:flex;gap:8px;align-items:center}.trow input{flex:1;min-width:0}
+.icb{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-size:20px;line-height:1;padding:0}
+.icgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}.icgrid[hidden]{display:none}
+.icgrid button{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:19px;padding:0}.icgrid button.on{border-color:var(--red);background:light-dark(#e2f7fb,#0f3640);box-shadow:0 0 0 1px var(--red)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags button{height:32px;border-radius:16px;border:1px solid var(--line);background:var(--soft);padding:0 12px;font-size:14px;font-weight:600;color:var(--ink)}
+.tags button.on{background:light-dark(#e2f7fb,#0f3640);border-color:var(--red);color:var(--red2)}.tags button.add{color:var(--mute);font-weight:500}.tags.all{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.tags.all[hidden]{display:none}#d-newtag{width:120px;height:30px;border:1px dashed var(--line);border-radius:999px;padding:0 12px;font:inherit;font-size:13px;background:none;color:var(--ink)}
 .fld.bad input{border-color:#e0464e;background:#fff2f3}
 .fld .fmiss{display:none;font-size:13px;color:#d0343c;margin-top:5px}
 .fld.bad .fmiss{display:block}
@@ -162,6 +168,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .dst{font-size:14px;color:var(--mute);margin:-6px 0 12px}
 .ocr summary{font-size:13px;color:var(--mute);cursor:pointer;margin:4px 0 8px}.ocr textarea{width:100%;font:13px/1.4 "Golos Text",sans-serif;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px;margin:0 0 12px;resize:vertical}
 .dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 16px}.dl dt{color:var(--mute)}.dl dd{margin:0;overflow-wrap:anywhere}
+.xdl{font-size:13px;gap:3px 12px;margin-bottom:12px}.xtags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.xtags:empty{display:none}.xtags span{font-size:12px;padding:3px 10px;border-radius:999px;background:light-dark(#e2f7fb,#0f3640);color:var(--red2)}
 .acts .btn{flex:1 1 auto}.acts.xacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.xacts .btn{width:100%;min-width:0;margin:0}
 @media(max-width:700px){.scanbig{display:none}}
 @media(max-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile.rxt{display:none}.hb .lb{display:none}.hb{width:44px;padding:0;justify-content:center}.hb.add{display:none}}
@@ -229,11 +236,11 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <h2 id="dT">Новый документ</h2>
   <p class="dst" id="d-st"></p>
   <div class="fld"><span>Чей документ</span><div class="seg" id="d-person"><button type="button" data-p="Евгений">Евгений</button><button type="button" data-p="Марина">Марина</button><button type="button" data-p="Даниил">Даниил</button></div></div>
-  <label class="fld" id="f-title"><span>Что это</span><input id="d-title" list="dtypes" placeholder="Например, УЗИ брюшной полости"><datalist id="dtypes"></datalist><small class="fmiss">Не распознано — впишите, что это</small></label>
-  <div class="duo"><label class="fld"><span>Направление</span><select id="d-spec"></select></label>
-  <label class="fld"><span>Дата</span><input id="d-date" type="date"></label></div>
+  <div class="fld" id="f-title"><span>Что это</span><div class="trow"><button type="button" class="icb" id="d-icon" title="Значок">📄</button><input id="d-title" list="dtypes" placeholder="Например, УЗИ брюшной полости"><datalist id="dtypes"></datalist></div><div class="icgrid" id="d-icons" hidden></div><small class="fmiss">Не распознано — впишите, что это</small></div>
+  <div class="fld"><span>Направления</span><div class="tags" id="d-specs"></div><div class="tags all" id="d-specall" hidden></div></div>
+  <div class="duo"><label class="fld"><span>Дата</span><input id="d-date" type="date"></label>
+  <label class="fld"><span>Врач</span><input id="d-doctor"></label></div>
   <label class="fld"><span>Клиника или лаборатория</span><input id="d-clinic"></label>
-  <label class="fld"><span>Врач</span><input id="d-doctor"></label>
   <label class="fld"><span>Заметка</span><textarea id="d-notes" rows="1" placeholder="Например, норма"></textarea></label>
   <div class="acts"><button type="button" class="btn" id="d-cancel">Отмена</button><button class="btn pri" type="submit" id="d-save">Сохранить</button></div>
   <div class="dprev" id="d-prev"></div>
@@ -241,7 +248,8 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 
 <div class="veil" id="xveil"><div class="sheet">
   <h2 id="xT"></h2>
-  <dl class="dl" id="x-dl"></dl>
+  <div class="xtags" id="x-tags"></div>
+  <dl class="dl xdl" id="x-dl"></dl>
   <button type="button" class="btn chkok" id="x-ok" hidden>✓ Проверено, убрать метку</button>
   <div class="acts xacts"><button type="button" class="btn pri" id="x-open">Открыть</button><button type="button" class="btn" id="x-share">Поделиться</button><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
   <div class="dprev" id="x-prev" style="margin-top:14px"></div>
@@ -623,9 +631,12 @@ const SCAN = NATIVE && Capacitor.isPluginAvailable && Capacitor.isPluginAvailabl
 const DTYPES = ['ОАК', 'Биохимия крови', 'ОАМ', 'Гормоны щитовидной железы', 'Коагулограмма', 'Анализ кала', 'УЗИ брюшной полости', 'УЗИ щитовидной железы', 'УЗИ почек', 'УЗИ малого таза', 'УЗИ молочных желез', 'ЭхоКГ', 'ЭКГ', 'МРТ', 'КТ', 'Рентген', 'Флюорография', 'Выписка', 'Заключение врача', 'Справка', 'Рецепт', 'Прививки'];
 const myPerson = () => { const n = who(S.user); return PEOPLE.includes(n) ? n : PEOPLE[0]; };
 const fmtD = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
-const DICON = [[/узи|эхо|ультразв/, '📡'], [/экг|кардио/, '❤️'], [/мрт|кт\b|рентген|флюор|томогр/, '🩻'], [/кров|оак|биохим|гормон|коагул|ттг|антител|пцр/, '🩸'], [/моч|оам|кал\b/, '🧪'], [/привив|вакцин/, '💉'], [/рецепт/, '💊'], [/выписк|эпикриз|заключ|консульт|справк/, '📋']];
+const DICON = [[/узи|эхо|ультразв/, '📡'], [/экг|кардио/, '❤️'], [/мрт|кт\b|рентген|флюор|томогр/, '🩻'], [/мазок|посев|соскоб|цитолог/, '🧫'], [/кров|оак|биохим|гормон|коагул|ттг|антител|пцр|витамин|\bлг\b|фсг|пролактин|тестостерон|ферритин|инсулин|эстрадиол|кортизол|\bпса\b|hba1c/, '🩸'], [/моч|оам|кал\b/, '🧪'], [/привив|вакцин/, '💉'], [/рецепт/, '💊'], [/выписк|эпикриз|заключ|консульт|справк/, '📋']];
 DICON.forEach(x => { x[0] = cyr(x[0]); });
 const dIcon = t => (DICON.find(([r]) => r.test(norm(t))) || [0, '📄'])[1];
+const docIco = d => d.icon || dIcon(d.title);
+// Значки, которые можно выбрать вручную в «Изменить».
+const ICONS = ['🩸', '🧪', '🧫', '🦠', '📡', '🩻', '❤️', '🧠', '🫁', '🦷', '👁️', '🦴', '💉', '💊', '📋', '📄'];
 /* Направления (метки). Ставятся автоматически по названию и тексту, при сохранении можно поменять. */
 const SPECS = [
   ['Урология', /почк|почек|мочев\S* пузыр|простат|мошонк|яичк|уролог|спермогр|\bпса\b|\bpsa\b/],
@@ -647,7 +658,11 @@ const SPECS = [
 SPECS.forEach(x => { x[1] = cyr(x[1]); });
 const SPEC_NAMES = [...SPECS.map(x => x[0]), 'Другое'];
 const autoSpec = (title, text) => { for (const src of [title, text]) { const t = norm(src); if (!t) continue; const f = SPECS.find(([, r]) => r.test(t)); if (f) return f[0]; } return 'Другое'; };
-const specOf = d => SPEC_NAMES.includes(d.spec) ? d.spec : autoSpec(d.title, d.notes);
+// Направления — это теги: у документа их может быть несколько («Общие анализы, Урология»).
+const specsOf = d => { const a = String(d.spec || '').split(',').map(x => x.trim()).filter(x => x && x.length <= 30); return a.length ? [...new Set(a)] : [autoSpec(d.title, d.notes)]; };
+const specOf = d => specsOf(d)[0];
+// Свои теги — те, что кто-то вписал сам; появляются в списке у всех документов.
+const allSpecs = () => { const own = new Set(); (S.docs || []).forEach(d => specsOf(d).forEach(x => { if (!SPEC_NAMES.includes(x)) own.add(x); })); return [...SPEC_NAMES.filter(x => x !== 'Другое'), ...[...own].sort(), 'Другое']; };
 const yearOf = d => (d.date || '').slice(0, 4);
 const thisYear = () => todayStr().slice(0, 4);
 const curPerson = () => PEOPLE.includes(ui.dperson) ? ui.dperson : myPerson();
@@ -691,10 +706,10 @@ $('quick').addEventListener('click', e => {
   const mine = (S.docs || []).filter(d => d.person === curPerson());
   if (b.dataset.dd === 'spec') {
     const L = ui.dyear ? mine.filter(d => yearOf(d) === ui.dyear) : mine;
-    const items = [['', 'Все направления', L.length], ...SPEC_NAMES.map(x => [x, x, L.filter(d => specOf(d) === x).length]).filter(x => x[2] || x[0] === ui.dspec)];
+    const items = [['', 'Все направления', L.length], ...allSpecs().map(x => [x, x, L.filter(d => specsOf(d).includes(x)).length]).filter(x => x[2] || x[0] === ui.dspec)];
     openPop(b, items, ui.dspec || '', v => { ui.dspec = v; render(); });
   } else {
-    const L = ui.dspec ? mine.filter(d => specOf(d) === ui.dspec) : mine;
+    const L = ui.dspec ? mine.filter(d => specsOf(d).includes(ui.dspec)) : mine;
     const years = [...new Set([thisYear(), ...L.map(yearOf).filter(Boolean)])].sort().reverse();
     openPop(b, [['', 'Все годы', L.length], ...years.map(y => [y, y, L.filter(d => yearOf(d) === y).length])], ui.dyear || '', v => { ui.dyear = v; render(); });
   }
@@ -710,8 +725,8 @@ function docsHtml() {
   const ups = upQ.length ? upQ.map(upCard).join('') : '';
   const nChk = mine.filter(d => d.check).length; if (!nChk) ui.dcheck = false;
   const bar = nChk ? `<button class="chkbar${ui.dcheck ? ' on' : ''}" id="chkbar">${ui.dcheck ? '✕ Показать все документы' : `Проверить: ${nChk} ${plural(nChk, 'документ ждёт', 'документа ждут', 'документов ждут')} вас`}</button>` : '';
-  const L = mine.filter(d => ui.dcheck ? d.check : (!ui.dspec || specOf(d) === ui.dspec) && (!ui.dyear || yearOf(d) === ui.dyear) &&
-    words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, specOf(d), fmtD(d.date)].join(' ')).includes(w)))
+  const L = mine.filter(d => ui.dcheck ? d.check : (!ui.dspec || specsOf(d).includes(ui.dspec)) && (!ui.dyear || yearOf(d) === ui.dyear) &&
+    words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, specsOf(d).join(' '), fmtD(d.date)].join(' ')).includes(w)))
     .sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
   if (L.length || ups) return btn + bar + `<div class="dlist">${ups}${L.map(docCard).join('')}</div>`;
   if (!mine.length) return btn + `<div class="empty">У ${p === 'Евгений' ? 'Евгения' : p === 'Марина' ? 'Марины' : 'Даниила'} пока нет документов.<br>Нажмите «Сканировать».</div>`;
@@ -725,7 +740,7 @@ const CLINIC_JUNK = cyr(/\b(ТОО|ГКП|РГП|АО|ИП|ООО|на ПХВ|н
 const shortClinic = c => String(c || '').replace(CLINIC_JUNK, ' ').replace(/[«»"“”]/g, '').replace(/\s+/g, ' ').trim();
 function docCard(d) {
   const sub = [fmtD(d.date), shortClinic(d.clinic)].filter(Boolean).join(' · ');
-  const on = ui.sel && ui.sel.has(d.id), ic = ui.sel ? `<span class="selc">${on ? '✓' : ''}</span>` : `<span class="dic1">${dIcon(d.title)}</span>`;
+  const on = ui.sel && ui.sel.has(d.id), ic = ui.sel ? `<span class="selc">${on ? '✓' : ''}</span>` : `<span class="dic1">${docIco(d)}</span>`;
   return `<article class="doc1${on ? ' sel' : ''}" data-o="${esc(d.id)}">${ic}<b>${esc(shortTitle(d.title))}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}${d.check ? '<span class="tochk">Проверить</span>' : ''}</article>`;
 }
 /* очередь сохранения: окно закрывается сразу, документ сохраняется в фоне, можно сканировать следующий */
@@ -951,12 +966,12 @@ function openDocForm(d) {
   $('d-prev').innerHTML = '';
   $('dT').textContent = d.isNew ? 'Новый документ' : 'Изменить документ';
   $('f-title').classList.remove('bad');
+  $('d-icons').hidden = true; icDraw(d);
   $('d-notes').style.height = '';
   $('d-st').innerHTML = d.isNew ? '' : esc(d.name || '');
   for (const k of DF) $('d-' + k).value = d[k] || '';
   $('dtypes').innerHTML = DTYPES.map(x => `<option value="${esc(x)}">`).join('');
-  $('d-spec').innerHTML = SPEC_NAMES.map(x => `<option>${esc(x)}</option>`).join('');
-  $('d-spec').value = d.isNew ? (ui.dspec || 'Другое') : specOf(d);
+  d.specs = d.isNew ? [ui.dspec || 'Другое'] : specsOf(d); $('d-specall').hidden = true; tagsDraw(d);
   $('d-save').disabled = false; dSegs();
   $('sveil').classList.add('open'); syncBack();
 }
@@ -966,7 +981,7 @@ function fill(d, g) {
   if (g.person && PEOPLE.includes(g.person) && !d.touched.person) { d.person = g.person; n++; }
   if (g.clinic) g.clinic = clinicName(g.clinic);
   for (const k of ['title', 'date', 'clinic', 'doctor', 'notes']) if (g[k] && !/^\s*(n\/?a|none|null|нет|не указан\S*|неизвестно|-+)\s*$/i.test(g[k]) && !d.touched[k]) { d[k] = g[k]; $('d-' + k).value = g[k]; n++; }
-  if (!d.touched.spec) $('d-spec').value = autoSpec($('d-title').value, d.text);
+  if (!d.touched.spec) { d.specs = [autoSpec($('d-title').value, d.text)]; tagsDraw(d); }
   dSegs(); return n;
 }
 async function upload(d, payload) {
@@ -1060,7 +1075,7 @@ async function docSubmit(e) {
   for (const k of DF) d[k] = $('d-' + k).value.trim();
   { const a = CLINICS.find(([r]) => r.test(d.clinic)); if (a) d.clinic = a[1]; }
   if (!d.title) { $('f-title').classList.add('bad'); $('f-title').scrollIntoView({block: 'center', behavior: 'smooth'}); return; }
-  const doc = {id: d.id, person: d.person, title: d.title, spec: $('d-spec').value, date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes};
+  const doc = {id: d.id, person: d.person, title: d.title, spec: (d.specs || ['Другое']).join(', '), date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes, icon: d.icon || ''};
   if (d.isNew && d.src) return saveNew(d, doc);
   if (!d.id) return toast('Скан не загрузился. Закройте окно и попробуйте ещё раз.');
   if (!d.confirmed) {
@@ -1091,17 +1106,21 @@ const prevW = () => Math.min(1400, Math.round(Math.min(innerWidth, 600) * (devic
 const xPrevCache = new Map();
 async function showDocPrev(d) {
   const box = $('x-prev'), id = d.id;
-  const draw = c => { if (ui.docId === id) box.innerHTML = `<div class="cap">${c.pages > 1 ? `Страница 1 из ${c.pages}` : 'Документ'} — нажмите, чтобы открыть</div><img src="${c.url}" data-xp="1" alt="Документ">`; };
+  const draw = c => { if (ui.docId === id) box.innerHTML = `<div class="cap">${c.pages > 1 ? `Страница 1 из ${c.pages}` : 'Первая страница'} — нажмите, чтобы открыть</div><img src="${c.url}" data-xp="1" alt="Документ">`; };
   if (xPrevCache.has(id)) return draw(xPrevCache.get(id));
   box.innerHTML = '<div class="cap"><span class="spin"></span>Загружаю превью…</div>';
   try {
-    const f = await remote('docFile', {id}), blob = fromB64(f.data, f.mime);
-    let c;
-    if (/pdf/.test(f.mime)) { const r = await pdfFirstPage(blob, prevW()); c = {url: URL.createObjectURL(r.img), pages: r.pages}; }
-    else c = {url: URL.createObjectURL(blob), pages: 1};
+    let c = null;
+    // Сначала картинка от Google Диска (быстро); если её нет — рисуем первую страницу сами.
+    try { const t = await remote('docThumb', {id, size: prevW()}); if (t && t.data) c = {url: URL.createObjectURL(fromB64(t.data, t.mime)), pages: 0}; } catch (e) {}
+    if (!c) {
+      const f = await remote('docFile', {id}), blob = fromB64(f.data, f.mime);
+      if (/pdf/.test(f.mime)) { const r = await pdfFirstPage(blob, prevW()); c = {url: URL.createObjectURL(r.img), pages: r.pages}; }
+      else c = {url: URL.createObjectURL(blob), pages: 1};
+    }
     if (xPrevCache.size > 12) { const [k, v] = xPrevCache.entries().next().value; URL.revokeObjectURL(v.url); xPrevCache.delete(k); }
     xPrevCache.set(id, c); draw(c);
-  } catch (e) { if (ui.docId === id) box.innerHTML = ''; }
+  } catch (e) { if (ui.docId === id) box.innerHTML = `<div class="cap">Превью не загрузилось: ${esc(e.message || String(e))}</div>`; }
 }
 $('x-prev').addEventListener('click', e => { if (e.target.closest('[data-xp]')) docFile(ui.docId, false); });
 const loadPdfLib = () => pdfLib ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = () => { pdfLib = null; rej(new Error('не загрузилась библиотека PDF')); }; document.head.appendChild(s); });
@@ -1144,7 +1163,8 @@ function saveNew(d, doc) {
 function openDoc(id) {
   const d = (S.docs || []).find(x => x.id === id); if (!d) return;
   ui.docId = id; $('xT').textContent = d.title; $('x-ok').hidden = !d.check;
-  const rows = [['Чей', d.person], ['Направление', specOf(d)], ['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Файл', d.name], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
+  $('x-tags').innerHTML = specsOf(d).map(t => `<span>${esc(t)}</span>`).join('');
+  const rows = [['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
   $('x-dl').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   $('x-prev').innerHTML = ''; showDocPrev(d);
   $('xveil').classList.add('open'); syncBack();
@@ -1193,11 +1213,46 @@ $('main').addEventListener('click', e => {
   if (ui.sel) return selToggle(o.dataset.o);
   openDoc(o.dataset.o);
 });
+function icDraw(d) {
+  const cur = d.icon || dIcon($('d-title').value || d.title);
+  $('d-icon').textContent = cur;
+  $('d-icons').innerHTML = ICONS.map(x => `<button type="button" data-ic="${x}" class="${x === cur ? 'on' : ''}">${x}</button>`).join('');
+}
+$('d-icon').addEventListener('click', e => { e.preventDefault(); $('d-icons').hidden = !$('d-icons').hidden; });
+$('d-icons').addEventListener('click', e => {
+  e.preventDefault(); const b = e.target.closest('[data-ic]'); if (!b || !draft) return;
+  draft.icon = b.dataset.ic === dIcon($('d-title').value) ? '' : b.dataset.ic; draft.touched.icon = true;
+  icDraw(draft); $('d-icons').hidden = true;
+});
 $('d-notes').addEventListener('input', e => { const t = e.target; t.style.height = '40px'; t.style.height = Math.min(t.scrollHeight + 2, 160) + 'px'; });
 $('d-person').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b && draft) { draft.person = b.dataset.p; draft.touched.person = true; dSegs(); } });
 for (const k of DF) $('d-' + k).addEventListener('input', () => { if (draft) draft.touched[k] = true; });
-$('d-title').addEventListener('input', () => { $('f-title').classList.remove('bad'); if (draft && !draft.touched.spec) $('d-spec').value = autoSpec($('d-title').value, draft.text); });
-$('d-spec').addEventListener('change', () => { if (draft) draft.touched.spec = true; });
+$('d-title').addEventListener('input', () => { $('f-title').classList.remove('bad'); if (draft) icDraw(draft); if (draft && !draft.touched.spec) { draft.specs = [autoSpec($('d-title').value, draft.text)]; tagsDraw(draft); } });
+function tagsDraw(d) {
+  const on = d.specs || [];
+  $('d-specs').innerHTML = on.map(x => `<button type="button" class="on" data-tg="${esc(x)}">${esc(x)}${on.length > 1 ? ' ✕' : ''}</button>`).join('') +
+    `<button type="button" class="add" data-tg="+">${$('d-specall').hidden ? '＋ добавить' : 'готово'}</button>`;
+  $('d-specall').innerHTML = allSpecs().filter(x => !on.includes(x) && x !== 'Другое').map(x => `<button type="button" data-tg="${esc(x)}">${esc(x)}</button>`).join('') +
+    `<input id="d-newtag" maxlength="30" placeholder="＋ свой тег" enterkeyhint="done">`;
+}
+['d-specs', 'd-specall'].forEach(id => $(id).addEventListener('click', e => {
+  const b = e.target.closest('[data-tg]'), d = draft; if (!b || !d) return;
+  const t = b.dataset.tg;
+  if (t === '+') $('d-specall').hidden = !$('d-specall').hidden;
+  else if (d.specs.includes(t)) { if (d.specs.length > 1) d.specs = d.specs.filter(x => x !== t); }
+  else d.specs = [...d.specs.filter(x => x !== 'Другое'), t];
+  if (t !== '+') d.touched.spec = true;
+  tagsDraw(d);
+}));
+// Свой тег: вписать и нажать «Готово» на клавиатуре (или увести фокус).
+function addOwnTag(inp) {
+  const d = draft, v = inp.value.replace(/,/g, ' ').replace(/\s+/g, ' ').trim(); if (!d || !v) return;
+  const t = v[0].toUpperCase() + v.slice(1);
+  if (!d.specs.includes(t)) d.specs = [...d.specs.filter(x => x !== 'Другое'), t];
+  d.touched.spec = true; tagsDraw(d);
+}
+$('d-specall').addEventListener('keydown', e => { if (e.target.id === 'd-newtag' && e.key === 'Enter') { e.preventDefault(); addOwnTag(e.target); } });
+$('d-specall').addEventListener('focusout', e => { if (e.target.id === 'd-newtag') addOwnTag(e.target); });
 $('dform').addEventListener('submit', docSubmit);
 $('d-cancel').addEventListener('click', closeAll);
 $('x-open').addEventListener('click', () => docFile(ui.docId, false));
@@ -1207,7 +1262,7 @@ $('x-ok').addEventListener('click', async () => {
   $('xveil').classList.remove('open'); syncBack();
   d.check = 0; render();
   try {
-    S = await remote('docSave', {doc: {id: d.id, person: d.person, title: d.title, spec: d.spec || specOf(d), date: d.date, clinic: d.clinic, doctor: d.doctor, notes: d.notes}});
+    S = await remote('docSave', {doc: {id: d.id, person: d.person, title: d.title, spec: specsOf(d).join(', '), date: d.date, clinic: d.clinic, doctor: d.doctor, notes: d.notes, icon: d.icon || ''}});
     ls.set('apteka-cache', S); toast(`${d.title}\nпроверен`);
   } catch (e) { d.check = 1; toast(`${d.title}\nне получилось: ${e.message}`); }
   render();
@@ -1282,6 +1337,11 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-15f', date: '15 декабря', items: ['Можно создать свой тег направления: в «Изменить» → «＋ добавить» впишите его в поле «＋ свой тег». Он появится в списке и в фильтре']},
+  {id: '2026-12-15e', date: '15 декабря', items: ['Карточка документа стала компактнее: направления показаны тегами, убраны строки «Чей» и «Файл»']},
+  {id: '2026-12-15d', date: '15 декабря', items: ['Направления стали тегами: у документа их может быть несколько, например «Общие анализы» и «Урология». В «Изменить» нажмите «＋ добавить»', 'В фильтре «Направления» документ виден под каждым своим тегом']},
+  {id: '2026-12-15c', date: '15 декабря', items: ['Значок документа можно выбрать самому: в «Изменить» нажмите на значок слева от названия', 'Превью первой страницы теперь берётся у Google Диска — появляется быстрее']},
+  {id: '2026-12-15b', date: '15 декабря', items: ['Приложение всегда светлое, даже если на телефоне включена тёмная тема']},
   {id: '2026-12-15a', date: '15 декабря', items: ['В карточке документа видна его первая страница — нажмите на неё, чтобы открыть целиком', 'При добавлении PDF-файла в форме тоже видна первая страница']},
   {id: '2026-12-14j', date: '14 декабря', items: ['Новый цвет приложения — лазурный (идея Марины)', 'Выделенный документ в тёмной теме больше не бледнеет']},
   {id: '2026-12-14h', date: '14 декабря', items: ['В карточке документа с меткой «Проверить» есть кнопка «✓ Проверено» — метка снимается', 'Метка «Проверить» больше не съезжает вправо на длинных названиях', 'При загрузке пачкой понимаются даты в именах файлов вроде 08-29-25']},
