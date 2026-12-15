@@ -175,7 +175,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .msub{color:var(--mute);font-size:13px;margin:-6px 0 10px}.mnote{color:var(--mute);font-size:12.5px;margin:12px 2px 0;line-height:1.4}
 .mrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.mrow:last-child{border-bottom:0}
 .mrow .mi{font-size:22px;flex:none}.mrow .mn{flex:1;min-width:0}.mrow .mn b{display:block;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow .mn span{color:var(--mute);font-size:12.5px}
-.mrow button{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:16px}.mrow button.x{color:var(--dng);background:none}
+.mrow button{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:16px}.mrow button.x{color:var(--dng);background:none}
 #mlist:empty::before{content:'Пока ничего не добавлено';display:block;color:var(--mute);padding:14px 4px;font-size:14px}
 .xtags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.xtags:empty{display:none}.xtags span{font-size:12px;padding:3px 10px;border-radius:999px;background:light-dark(#e2f7fb,#0f3640);color:var(--red2)}
 .acts .btn{flex:1 1 auto}.acts.xacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.xacts .btn{width:100%;min-width:0;margin:0}
@@ -1237,7 +1237,7 @@ const fmtSize = n => n > 1e6 ? (n / 1e6).toFixed(n > 1e7 ? 0 : 1).replace('.', '
 function matDraw() {
   if (!mat) return;
   $('mT').textContent = 'Материалы'; $('mSub').textContent = mat.doc.title + ' · ' + fmtD(mat.doc.date);
-  $('mlist').innerHTML = mat.files ? mat.files.map(f => `<div class="mrow" data-mf="${esc(f.id)}"><span class="mi">${matIco(f.mime)}</span><span class="mn"><b>${esc(f.name)}</b><span>${fmtSize(f.size)}</span></span><button type="button" data-ms="${esc(f.id)}" aria-label="Отправить">↗</button><button type="button" class="x" data-mx="${esc(f.id)}" aria-label="Удалить">✕</button></div>`).join('') : '<div class="cap"><span class="spin"></span>Загружаю список…</div>';
+  $('mlist').innerHTML = mat.files ? mat.files.map(f => `<div class="mrow" data-mf="${esc(f.id)}"><span class="mi">${matIco(f.mime)}</span><span class="mn"><b>${esc(f.name)}</b><span>${fmtSize(f.size)}</span></span><button type="button" data-ms="${esc(f.id)}" aria-label="Поделиться"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button><button type="button" class="x" data-mx="${esc(f.id)}" aria-label="Удалить">✕</button></div>`).join('') : '<div class="cap"><span class="spin"></span>Загружаю список…</div>';
 }
 function matSet(r) {
   mat.folderId = r.folderId; mat.url = r.url; mat.files = r.files || [];
