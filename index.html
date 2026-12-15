@@ -149,7 +149,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .doc1{display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;overflow:hidden}
 .doc1.sel{background:light-dark(#e2f7fb,#0f3640)}.doc1 .selc{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;color:#fff;font-weight:800}.doc1.sel .selc{background:var(--red);border-color:var(--red);color:var(--on)}
 #selbar{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;display:none;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 16px;box-shadow:0 8px 28px rgba(0,0,0,.18);max-width:576px;margin:0 auto}
-#selbar b{flex:1 0 auto;font-size:16px;white-space:nowrap}#selbar .btn{height:44px;padding:0 14px}body.selon #selbar{display:flex}body.selon #add,body.selon .fab{display:none}
+#selDel,#selX{width:44px;padding:0;font-size:18px;flex:none}#selbar b{flex:1 0 auto;font-size:16px;white-space:nowrap}#selbar .btn{height:44px;padding:0 14px}body.selon #selbar{display:flex}body.selon #add,body.selon .fab{display:none}
 .doc1:has(.tochk) b{max-width:calc(100% - 150px)}.doc1 .tochk{flex:none;margin-left:auto;font-size:12px;font-weight:700;color:#8a5a00;background:#ffe9b0;border-radius:8px;padding:3px 8px}
 .chkbar{display:block;width:100%;margin:0 0 10px;padding:10px 14px;border:0;border-radius:12px;background:#ffe9b0;color:#6b4500;font-weight:700;font-size:15px;text-align:left}
 .chkok{display:block;width:100%;margin:0 0 10px;background:#ffe9b0;border-color:#f0d07a;color:#6b4500}
@@ -203,7 +203,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <div class="chips" id="chips"></div>
 </div></div>
 <main><div class="wrap" id="main"></div><p class="mode" id="mode"></p></main>
-<div id="selbar"><b id="selN">Выбрано: 0</b><button class="btn" id="selX" type="button">Отмена</button><button class="btn pri" id="selGo" type="button">Отправить</button></div>
+<div id="selbar"><b id="selN">Выбрано: 0</b><button class="btn" id="selX" type="button" aria-label="Отменить выбор">✕</button><button class="btn del" id="selDel" type="button" aria-label="Удалить выбранные">🗑</button><button class="btn pri" id="selGo" type="button">Отправить</button></div>
 <button class="fab" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="addT">Добавить</span></button>
 <button class="fab f2" id="fabScan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/></svg><span>Сканировать</span></button>
 <button class="fab f2" id="fabFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span>Выбрать файл</span></button>
@@ -500,6 +500,8 @@ function openForm(id) {
   if (!id) setTimeout(() => $('f-name').focus(), 60);
 }
 const segs = () => $('f-stock').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === ui.fstock));
+// Из «Изменить» назад (Отмена, смахивание, тап мимо) — в карточку документа, а не на главную.
+function formBack() { const d = draft, back = d && !d.isNew && d.id; closeAll(); if (back) openDoc(d.id); }
 const closeAll = () => { if ($('sveil').classList.contains('open')) dropDraft(); document.querySelectorAll('.veil').forEach(v => v.classList.remove('open')); ui.editing = null; syncBack(); };
 
 /* ======== жест «назад» ========
@@ -535,7 +537,7 @@ addEventListener('popstate', () => {
   if (skipPop) { skipPop = false; return; }
   armed = false;
   const open = [...document.querySelectorAll('.veil.open')];
-  if (open.length) { const v = open[open.length - 1]; v.classList.remove('open'); if (v.id === 'veil') ui.editing = null; if (v.id === 'sveil') dropDraft(); }
+  if (open.length) { const v = open[open.length - 1]; v.classList.remove('open'); if (v.id === 'veil') ui.editing = null; if (v.id === 'sveil') { const d = draft, back = d && !d.isNew && d.id; dropDraft(); if (back) { render(); return openDoc(d.id); } } }
   else if (ui.sel) { ui.sel = null; document.body.classList.remove('selon'); }
   else if (ui.q) { ui.q = ''; $('q').value = ''; $('q').blur(); }
   else if (ui.view === 'docs' && !(ui.cat || ui.stock || ui.quick)) { ui.view = 'kit'; scrollTo(0, 0); }
@@ -609,7 +611,7 @@ $('dok').addEventListener('click', () => {
   ui.delDoc ? docDel(ui.delDoc) : del(ui.delId);
 });
 $('dcancel').addEventListener('click', () => { const c = ui.cancelFn; ui.confirmFn = null; ui.cancelFn = null; $('dveil').classList.remove('open'); syncBack(); if (c) c(); });
-document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v) closeAll(); }));
+document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v) v.id === 'sveil' ? formBack() : closeAll(); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); } });
 $('toastB').addEventListener('click', undo);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && booted) refresh(); });
@@ -778,7 +780,7 @@ function upTap(n) {
 let docsLoading = false;
 async function loadDocs() {
   if (!API_URL || docsLoading) return; docsLoading = true;
-  try { const r = await remote('docs', {fresh: true}); S.docs = pendDel ? r.docs.filter(x => x.id !== pendDel.d.id) : r.docs; ls.set('apteka-cache', S); }
+  try { const r = await remote('docs', {fresh: true}); S.docs = pendDel ? r.docs.filter(x => !pendDel.ds.some(d => d.id === x.id)) : r.docs; ls.set('apteka-cache', S); }
   catch (e) { if (!S.docs) S.docs = []; toast('Не удалось загрузить документы: ' + e.message); }
   docsLoading = false; if (ui.view === 'docs' && !document.querySelector('.veil.open')) $('main').innerHTML = docsHtml();
 }
@@ -820,11 +822,27 @@ async function scanCam() {
     upload(d, {ocr});
   } catch (e) { draftErr(d, e); }
 }
+/* Повторы: у каждого загруженного файла запоминаем отпечаток (хеш) исходника и сверяем ещё до распознавания. */
+async function fileHash(f) {
+  try { const h = await crypto.subtle.digest('SHA-256', await f.arrayBuffer()); return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { return ''; }
+}
+const knownHash = h => h && ((S.docs || []).find(x => x.hash === h) || upQ.find(j => j.doc.hash === h && !j.err)?.doc);
 $('pick').addEventListener('change', async e => {
   const fs = [...e.target.files]; e.target.value = ''; if (fs.length > 1) return batchAdd(fs);
   const f = fs[0]; if (!f) return;
   if (f.size > 25e6) return toast('Файл больше 25 МБ, такой не загрузится.');
-  const d = newDraft();
+  const h = await fileHash(f), dup = knownHash(h);
+  if (dup) {
+    ui.delDoc = null; ui.cancelFn = null; ui.confirmFn = () => pickOne(f, h);
+    $('dH').textContent = 'Этот файл уже загружен'; $('dok').textContent = 'Загрузить ещё раз'; $('dcancel').textContent = 'Не загружать';
+    $('dname').textContent = `Он уже есть: «${dup.title}» (${dup.person}, ${fmtD(dup.date)}).`;
+    $('dveil').classList.add('open'); syncBack(); return;
+  }
+  pickOne(f, h);
+});
+async function pickOne(f, h) {
+  const d = newDraft(); d.hash = h;
   try {
     const pdf = f.type === 'application/pdf';
     d.src = f; d.srcMime = f.type || 'application/pdf';
@@ -834,7 +852,7 @@ $('pick').addEventListener('change', async e => {
     if (pdf) { if (f.size < 8e6) ocr = [{data: await b64(f), mime: f.type}]; } else ocr = [await shrink(f).catch(async () => ({data: await b64(f), mime: f.type}))];
     upload(d, {ocr});
   } catch (x) { draftErr(d, x); }
-});
+}
 
 /* ---- выделение нескольких документов долгим нажатием и отправка разом ---- */
 let lpT = 0, lpFired = false, lpXY = null;
@@ -850,13 +868,22 @@ $('main').addEventListener('contextmenu', e => { if (e.target.closest('.doc1')) 
 function selDraw() {
   const n = ui.sel ? ui.sel.size : 0;
   document.body.classList.toggle('selon', !!ui.sel);
-  $('selN').textContent = `Выбрано: ${n}`; $('selGo').disabled = !n;
+  $('selN').textContent = `Выбрано: ${n}`; $('selGo').disabled = !n; $('selDel').disabled = !n;
   if (ui.view === 'docs') $('main').innerHTML = docsHtml();
 }
 function selToggle(id) { ui.sel.has(id) ? ui.sel.delete(id) : ui.sel.add(id); selDraw(); }
 function selEnd() { ui.sel = null; selDraw(); }
 $('selX').addEventListener('click', selEnd);
 $('selGo').addEventListener('click', () => shareDocs([...ui.sel]));
+$('selDel').addEventListener('click', () => {
+  const ds = [...ui.sel].map(id => (S.docs || []).find(x => x.id === id)).filter(Boolean); if (!ds.length) return;
+  ui.delDoc = null; ui.cancelFn = null;
+  ui.confirmFn = () => { selEnd(); docDelMany(ds.map(d => d.id)); };
+  $('dH').textContent = ds.length > 1 ? `Удалить ${ds.length} ${plural(ds.length, 'документ', 'документа', 'документов')}?` : 'Удалить документ?';
+  $('dok').textContent = 'Удалить'; $('dcancel').textContent = 'Не удалять';
+  $('dname').textContent = ds.slice(0, 5).map(d => `«${d.title}» (${d.person}, ${fmtD(d.date)})`).join(', ') + (ds.length > 5 ? ` и ещё ${ds.length - 5}` : '') + ' пропадут у всех. Файлы попадут в корзину Google Диска и будут храниться там 30 дней.';
+  $('dveil').classList.add('open'); syncBack();
+});
 // Отправка: новый APK отдаёт файлы по отдельности; старый — одним PDF, склеенным из выбранных.
 async function shareDocs(ids) {
   if (NATIVE && !SCAN) return toast('Чтобы отправлять файлы, установите новую версию приложения.');
@@ -893,15 +920,17 @@ async function mergePdf(files, name) {
 
 /* ---- пачка старых файлов: без формы, сразу в фон, с меткой «Проверить» ---- */
 let upB = 0;
-function batchAdd(files) {
-  const big = files.filter(f => f.size > 25e6), ok = files.filter(f => f.size <= 25e6);
-  for (const f of ok) {
-    const nm = fileMeta(f.name);
+async function batchAdd(files) {
+  const big = files.filter(f => f.size > 25e6); let n = 0, dups = 0;
+  for (const f of files.filter(f => f.size <= 25e6)) {
+    const h = await fileHash(f); if (knownHash(h)) { dups++; continue; }
+    const nm = fileMeta(f.name); n++;
     upQ.push({n: String(++upN), batch: true, ocr: true, d: {src: f, srcMime: f.type || 'application/pdf'},
-      doc: {id: '', person: curPerson(), title: nm.title || 'Документ', spec: '', date: nm.date || todayStr(), clinic: '', doctor: '', notes: '', check: 1}, err: false});
+      doc: {id: '', person: curPerson(), title: nm.title || 'Документ', spec: '', date: nm.date || todayStr(), clinic: '', doctor: '', notes: '', check: 1, hash: h}, err: false});
   }
-  upB += ok.length;
-  if (big.length) toast(`Пропущено файлов больше 25 МБ: ${big.length}`);
+  upB += n;
+  const skip = [big.length ? `больше 25 МБ: ${big.length}` : '', dups ? `уже загружены: ${dups}` : ''].filter(Boolean);
+  if (skip.length) toast('Пропущены файлы, ' + skip.join(', '), null, 4000);
   ui.dcheck = false; upDraw(); upPump();
 }
 // Из имени файла берём дату и название как запасной вариант: «2021-03-05 УЗИ почек.pdf», «05.03.2021_ОАК.jpg».
@@ -1075,7 +1104,7 @@ async function docSubmit(e) {
   for (const k of DF) d[k] = $('d-' + k).value.trim();
   { const a = CLINICS.find(([r]) => r.test(d.clinic)); if (a) d.clinic = a[1]; }
   if (!d.title) { $('f-title').classList.add('bad'); $('f-title').scrollIntoView({block: 'center', behavior: 'smooth'}); return; }
-  const doc = {id: d.id, person: d.person, title: d.title, spec: (d.specs || ['Другое']).join(', '), date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes, icon: d.icon || ''};
+  const doc = {id: d.id, person: d.person, title: d.title, spec: (d.specs || ['Другое']).join(', '), date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes, icon: d.icon || '', hash: d.hash || ''};
   if (d.isNew && d.src) return saveNew(d, doc);
   if (!d.id) return toast('Скан не загрузился. Закройте окно и попробуйте ещё раз.');
   if (!d.confirmed) {
@@ -1085,7 +1114,9 @@ async function docSubmit(e) {
     $('dveil').classList.add('open'); syncBack(); return;
   }
   draft = null; $('sveil').classList.remove('open'); syncBack();
-  const L = (S.docs || []).filter(x => x.id !== doc.id); L.push({...doc, name: doc.date + ' ' + doc.title}); S.docs = L; render();
+  const old = (S.docs || []).find(x => x.id === doc.id) || {};
+  const L = (S.docs || []).filter(x => x.id !== doc.id); L.push({...old, ...doc, check: 0, name: doc.date + ' ' + doc.title}); S.docs = L; render();
+  openDoc(doc.id);  // остаёмся в карточке документа: можно сразу открыть или отправить
   run('docSave', {doc});
 }
 /* Новый документ: собираем PDF (распечатка текста + скан) и загружаем одним файлом. */
@@ -1183,18 +1214,19 @@ async function docFile(id, share) {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 /* удаление документа с «Отменить» на 5 секунд: на сервер уходит только после паузы */
-function flushDocDel() { const p = pendDel; if (!p) return; pendDel = null; clearTimeout(p.timer); run('docRemove', {id: p.d.id}); }
+function flushDocDel() { const p = pendDel; if (!p) return; pendDel = null; clearTimeout(p.timer); run('docRemove', {ids: p.ds.map(d => d.id)}); }
 function undoDocDel() {
   const p = pendDel; if (!p) return; pendDel = null; clearTimeout(p.timer); clearTimeout(tt); $('toast').classList.remove('open');
-  if (!(S.docs || []).some(x => x.id === p.d.id)) S.docs = [...(S.docs || []), p.d];
-  render(); toast(`${p.d.title}\nна месте`, false, 1800);
+  S.docs = [...(S.docs || []), ...p.ds.filter(d => !(S.docs || []).some(x => x.id === d.id))];
+  render(); toast(p.ds.length > 1 ? `Документы на месте: ${p.ds.length}` : `${p.ds[0].title}\nна месте`, false, 1800);
 }
-function docDel(id) {
-  const d = (S.docs || []).find(x => x.id === id); ui.delDoc = null; closeAll(); if (!d) return;
+function docDel(id) { docDelMany([id]); }
+function docDelMany(ids) {
+  const ds = ids.map(id => (S.docs || []).find(x => x.id === id)).filter(Boolean); ui.delDoc = null; closeAll(); if (!ds.length) return;
   flushDocDel(); ui.undo = null;
-  S.docs = S.docs.filter(x => x.id !== id); render();
-  pendDel = {d, timer: setTimeout(flushDocDel, 5000)};
-  toast(`${d.title}\nудалён`, true, 5000, 'Отменить удаление');
+  S.docs = S.docs.filter(x => !ids.includes(x.id)); render();
+  pendDel = {ds, timer: setTimeout(flushDocDel, 5000)};
+  toast(ds.length > 1 ? `Удалено документов: ${ds.length}` : `${ds[0].title}\nудалён`, true, 5000, 'Отменить удаление');
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushDocDel(); });
 $('tabs').addEventListener('click', e => {
@@ -1254,7 +1286,7 @@ function addOwnTag(inp) {
 $('d-specall').addEventListener('keydown', e => { if (e.target.id === 'd-newtag' && e.key === 'Enter') { e.preventDefault(); addOwnTag(e.target); } });
 $('d-specall').addEventListener('focusout', e => { if (e.target.id === 'd-newtag') addOwnTag(e.target); });
 $('dform').addEventListener('submit', docSubmit);
-$('d-cancel').addEventListener('click', closeAll);
+$('d-cancel').addEventListener('click', formBack);
 $('x-open').addEventListener('click', () => docFile(ui.docId, false));
 $('x-share').addEventListener('click', () => docFile(ui.docId, true));
 $('x-ok').addEventListener('click', async () => {
@@ -1337,6 +1369,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-15g', date: '15 декабря', items: ['Выделенные долгим нажатием документы можно удалить разом — кнопка 🗑 рядом с «Отправить», с подтверждением. Снять выделение — ✕', 'Если выбрать файл, который уже загружен, приложение скажет об этом ещё до распознавания (работает для файлов, загруженных с этого обновления)', 'После «Изменить» — и сохранения, и отмены — вы возвращаетесь в карточку документа, а не на главную']},
   {id: '2026-12-15f', date: '15 декабря', items: ['Можно создать свой тег направления: в «Изменить» → «＋ добавить» впишите его в поле «＋ свой тег». Он появится в списке и в фильтре']},
   {id: '2026-12-15e', date: '15 декабря', items: ['Карточка документа стала компактнее: направления показаны тегами, убраны строки «Чей» и «Файл»']},
   {id: '2026-12-15d', date: '15 декабря', items: ['Направления стали тегами: у документа их может быть несколько, например «Общие анализы» и «Урология». В «Изменить» нажмите «＋ добавить»', 'В фильтре «Направления» документ виден под каждым своим тегом']},
