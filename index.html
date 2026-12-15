@@ -515,11 +515,23 @@ function openForm(id) {
   for (const k of ['name', 'cat', 'purpose', 'exp', 'notes']) $('f-' + k).value = x[k] || '';
   $('f-rx').checked = x.rx === 'Да'; $('f-kids').checked = x.kids === 'Да';
   $('f-by').textContent = id && x.by ? `Последнее изменение: ${who(x.by)}, ${hm(x.at)}` : '';
-  $('f-del').hidden = !id; segs(); $('veil').classList.add('open'); syncBack();
+  $('f-del').hidden = !id; segs(); $('veil').classList.add('open'); syncBack(); snapForm('veil');
   if (!id) setTimeout(() => $('f-name').focus(), 60);
 }
 const segs = () => $('f-stock').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === ui.fstock));
 // Из «Изменить» назад (Отмена, смахивание, тап мимо) — в карточку документа, а не на главную.
+/* Случайный клик мимо формы (или Esc) не теряет работу: если что-то вписано или это новый документ — переспрашиваем. */
+const formSnaps = {};
+const formState = id => { const f = $(id).querySelector('form'); return JSON.stringify([...f.querySelectorAll('input,textarea,select')].map(x => x.type === 'checkbox' ? x.checked : x.value).concat(id === 'veil' ? [ui.fstock] : draft ? [draft.person, (draft.specs || []).join(), draft.icon || ''] : [])); };
+const snapForm = id => { formSnaps[id] = formState(id); };
+function guardClose(id, go) {
+  const dirty = id === 'sveil' ? draft && (draft.isNew || formState(id) !== formSnaps[id]) : formState(id) !== formSnaps[id];
+  if (!dirty) return go();
+  ui.delDoc = null; ui.cancelFn = null; ui.confirmFn = go;
+  $('dH').textContent = 'Закрыть без сохранения?'; $('dok').textContent = 'Закрыть'; $('dcancel').textContent = 'Вернуться';
+  $('dname').textContent = id === 'sveil' && draft && draft.isNew ? 'Документ ещё не сохранён — скан и всё, что вписано, пропадут.' : 'Изменения не сохранятся.';
+  $('dveil').classList.add('open'); syncBack();
+}
 function formBack() { const d = draft, back = d && !d.isNew && d.id; closeAll(); if (back) openDoc(d.id); }
 const closeAll = () => { if ($('sveil').classList.contains('open')) dropDraft(); document.querySelectorAll('.veil').forEach(v => v.classList.remove('open')); ui.editing = null; syncBack(); };
 
@@ -631,8 +643,8 @@ $('dok').addEventListener('click', () => {
   ui.delDoc ? docDel(ui.delDoc) : del(ui.delId);
 });
 $('dcancel').addEventListener('click', () => { const c = ui.cancelFn; ui.confirmFn = null; ui.cancelFn = null; $('dveil').classList.remove('open'); syncBack(); if (c) c(); });
-document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v) v.id === 'sveil' ? formBack() : v.id === 'mveil' ? matBack() : closeAll(); }));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); } });
+document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target !== v) return; if (v.id === 'sveil') guardClose('sveil', formBack); else if (v.id === 'veil') guardClose('veil', closeAll); else if (v.id === 'mveil') matBack(); else closeAll(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('dveil').classList.contains('open')) return $('dcancel').click(); const o = ['sveil', 'veil'].find(id => $(id).classList.contains('open')); return o ? guardClose(o, o === 'sveil' ? formBack : closeAll) : closeAll(); } if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); } });
 $('toastB').addEventListener('click', undo);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && booted) refresh(); });
 window.addEventListener('online', () => booted && refresh());
@@ -1023,7 +1035,7 @@ function openDocForm(d) {
   $('dtypes').innerHTML = DTYPES.map(x => `<option value="${esc(x)}">`).join('');
   d.specs = d.isNew ? [ui.dspec || 'Другое'] : specsOf(d); $('d-specall').hidden = true; tagsDraw(d);
   $('d-save').disabled = false; dSegs();
-  $('sveil').classList.add('open'); syncBack();
+  $('sveil').classList.add('open'); syncBack(); snapForm('sveil');
 }
 const dSegs = () => $('d-person').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft && b.dataset.p === draft.person));
 function fill(d, g) {
@@ -1468,7 +1480,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
-  {id: '2026-12-15k', date: '15 декабря', items: ['📎 Материалы к документу: в карточке кнопка «Материалы» — прикрепите видео, снимки или файлы с диска МРТ. С телефона до 30 МБ, тяжёлое — с компьютера через «На Диске»', 'На компьютере в карточке и при добавлении документа скан теперь крупно справа от полей', 'Материалы лежат на Диске в папке «Материалы» рядом с документами, в подпапке с тем же названием, что и документ; их можно открыть и переслать с телефона']},
+  {id: '2026-12-15k', date: '15 декабря', items: ['Случайный клик мимо окна (или Esc) больше не закрывает новый документ или форму с изменениями — приложение спросит «Закрыть без сохранения?»', '📎 Материалы к документу: в карточке кнопка «Материалы» — прикрепите видео, снимки или файлы с диска МРТ. С телефона до 30 МБ, тяжёлое — с компьютера через «На Диске»', 'На компьютере в карточке и при добавлении документа скан теперь крупно справа от полей', 'Материалы лежат на Диске в папке «Материалы» рядом с документами, в подпапке с тем же названием, что и документ; их можно открыть и переслать с телефона']},
   {id: '2026-12-15j', date: '15 декабря', items: ['МРТ больше не путается с УЗИ: вид исследования определяется по тексту протокола, а названия пишутся общепринятыми сокращениями: МРТ ШОП / ГОП / ПОП, УЗИ ОБП, УЗИ ОМТ, УЗИ ЩЖ (только для новых документов)']},
   {id: '2026-12-15i', date: '15 декабря', items: ['В меню имени пункт «Обновить»: серый — обновлений нет, красный — есть новая версия, нажмите, чтобы установить']},
   {id: '2026-12-15h', date: '15 декабря', items: ['Обновления теперь включаются сразу при следующем запуске, а в меню имени (справа вверху) есть «Обновить приложение» с датой текущей версии']},
