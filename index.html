@@ -153,6 +153,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 #selDel,#selX{width:44px;padding:0;font-size:18px;flex:none}#selbar b{flex:1 0 auto;font-size:16px;white-space:nowrap}#selbar .btn{height:44px;padding:0 14px}body.selon #selbar{display:flex}body.selon #add,body.selon .fab{display:none}
 .doc1:has(.tochk) b{max-width:calc(100% - 150px)}.doc1 .tochk{flex:none;margin-left:auto;font-size:12px;font-weight:700;color:#8a5a00;background:#ffe9b0;border-radius:8px;padding:3px 8px}
 .chkbar{display:block;width:100%;margin:0 0 10px;padding:10px 14px;border:0;border-radius:12px;background:#ffe9b0;color:#6b4500;font-weight:700;font-size:15px;text-align:left}
+.chkrow{display:flex;align-items:center;gap:10px;margin:2px 0 12px;padding:10px 12px;border-radius:12px;background:#ffe9b0;color:#6b4500;font-weight:600;font-size:15px;cursor:pointer}.chkrow input{width:22px;height:22px;accent-color:#00a5bd;flex:none;margin:0}
 .chkok{display:block;width:100%;margin:0 0 10px;background:#ffe9b0;border-color:#f0d07a;color:#6b4500}
 .chkbar.on{background:#f5c542;color:#3d2800}
 .doc1:last-child{border-bottom:0}.doc1.up{opacity:.5;cursor:default}.doc1.up.err{opacity:1;cursor:pointer}.doc1.up .spin{width:18px;height:18px}.doc1:active{background:var(--soft)}
@@ -252,6 +253,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <label class="fld"><span>Врач</span><input id="d-doctor"></label></div>
   <label class="fld"><span>Клиника или лаборатория</span><input id="d-clinic"></label>
   <label class="fld"><span>Заметка</span><textarea id="d-notes" rows="1" placeholder="Например, норма"></textarea></label>
+  <label class="chkrow" id="f-chk" hidden><input type="checkbox" id="d-chk" checked><span>Проверено — убрать метку «Проверить»</span></label>
   <div class="acts"><button type="button" class="btn" id="d-cancel">Отмена</button><button class="btn pri" type="submit" id="d-save">Сохранить</button></div>
   <div class="dprev" id="d-prev"></div>
 </form></div>
@@ -535,7 +537,7 @@ function guardClose(id, go) {
   $('dok').classList.remove('pri'); $('dcancel').classList.add('pri');
   $('dveil').classList.add('open'); syncBack(); setTimeout(() => $('dcancel').focus(), 30);
 }
-function formBack() { const d = draft, back = d && !d.isNew && d.id; closeAll(); if (back) openDoc(d.id); }
+function formBack() { const d = draft, back = d && !d.isNew && d.id && !d.direct; closeAll(); if (back) openDoc(d.id); }
 const closeAll = () => { if ($('sveil').classList.contains('open')) dropDraft(); document.querySelectorAll('.veil').forEach(v => v.classList.remove('open')); ui.editing = null; syncBack(); };
 
 /* ======== жест «назад» ========
@@ -571,7 +573,7 @@ addEventListener('popstate', () => {
   if (skipPop) { skipPop = false; return; }
   armed = false;
   const open = [...document.querySelectorAll('.veil.open')];
-  if (open.length) { const v = open[open.length - 1]; v.classList.remove('open'); if (v.id === 'veil') ui.editing = null; if (v.id === 'sveil') { const d = draft, back = d && !d.isNew && d.id; dropDraft(); if (back) { render(); return openDoc(d.id); } }
+  if (open.length) { const v = open[open.length - 1]; v.classList.remove('open'); if (v.id === 'veil') ui.editing = null; if (v.id === 'sveil') { const d = draft, back = d && !d.isNew && d.id && !d.direct; dropDraft(); if (back) { render(); return openDoc(d.id); } }
     if (v.id === 'mveil' && mat) { const id = mat.doc.id; mat = null; return openDoc(id); } }
   else if (ui.sel) { ui.sel = null; document.body.classList.remove('selon'); }
   else if (ui.q) { ui.q = ''; $('q').value = ''; $('q').blur(); }
@@ -1056,6 +1058,7 @@ function openDocForm(d) {
   for (const k of DF) $('d-' + k).value = d[k] || '';
   $('dtypes').innerHTML = DTYPES.map(x => `<option value="${esc(x)}">`).join('');
   d.specs = d.isNew ? [ui.dspec || 'Другое'] : specsOf(d); $('d-specall').hidden = true; tagsDraw(d);
+  $('f-chk').hidden = d.isNew || !d.check; $('d-chk').checked = true;
   $('d-save').disabled = false; dSegs();
   $('sveil').classList.add('open'); syncBack(); snapForm('sveil');
 }
@@ -1167,6 +1170,7 @@ async function docSubmit(e) {
   { const a = CLINICS.find(([r]) => r.test(d.clinic)); if (a) d.clinic = a[1]; }
   if (!d.title) { $('f-title').classList.add('bad'); $('f-title').scrollIntoView({block: 'center', behavior: 'smooth'}); return; }
   const doc = {id: d.id, person: d.person, title: d.title, spec: (d.specs || ['Другое']).join(', '), date: d.date || todayStr(), clinic: d.clinic, doctor: d.doctor, notes: d.notes, icon: d.icon || '', hash: d.hash || ''};
+  if (!d.isNew && d.check && !$('d-chk').checked) doc.check = 1;  // галочку сняли — метка «Проверить» остаётся
   if (d.isNew && d.src) return saveNew(d, doc);
   if (!d.id) return toast('Скан не загрузился. Закройте окно и попробуйте ещё раз.');
   if (!d.confirmed) {
@@ -1177,8 +1181,8 @@ async function docSubmit(e) {
   }
   draft = null; $('sveil').classList.remove('open'); syncBack();
   const old = (S.docs || []).find(x => x.id === doc.id) || {};
-  const L = (S.docs || []).filter(x => x.id !== doc.id); L.push({...old, ...doc, check: 0, name: doc.date + ' ' + doc.title}); S.docs = L; render();
-  openDoc(doc.id);  // остаёмся в карточке документа: можно сразу открыть или отправить
+  const L = (S.docs || []).filter(x => x.id !== doc.id); L.push({...old, ...doc, check: doc.check || 0, name: doc.date + ' ' + doc.title}); S.docs = L; render();
+  if (!d.direct) openDoc(doc.id);  // остаёмся в карточке документа; если правили прямо из списка — возвращаемся в список
   run('docSave', {doc});
 }
 /* Новый документ: собираем PDF (распечатка текста + скан) и загружаем одним файлом. */
@@ -1197,9 +1201,9 @@ async function pdfFirstPage(blob, width) {
 }
 const prevW = () => Math.min(1600, Math.round((innerWidth >= 1000 ? Math.min(innerWidth * .6, 900) : Math.min(innerWidth, 600)) * (devicePixelRatio || 1)));
 const xPrevCache = new Map();
-async function showDocPrev(d) {
-  const box = $('x-prev'), id = d.id;
-  const draw = c => { if (ui.docId === id) box.innerHTML = `<div class="cap">${c.pages > 1 ? `Страница 1 из ${c.pages}` : 'Первая страница'} — нажмите, чтобы открыть</div><img src="${c.url}" data-xp="1" alt="Документ">`; };
+async function showDocPrev(d, boxId = 'x-prev') {
+  const box = $(boxId), id = d.id;
+  const draw = c => { if (ui.docId === id && (boxId === 'x-prev' || (draft && draft.id === id))) box.innerHTML = `<div class="cap">${c.pages > 1 ? `Страница 1 из ${c.pages}` : 'Первая страница'} — нажмите, чтобы открыть</div><img src="${c.url}" data-xp="1" alt="Документ">`; };
   if (xPrevCache.has(id)) return draw(xPrevCache.get(id));
   box.innerHTML = '<div class="cap"><span class="spin"></span>Загружаю превью…</div>';
   try {
@@ -1373,6 +1377,8 @@ $('main').addEventListener('click', e => {
   const o = e.target.closest('[data-o]'); if (!o) return;
   if (lpFired) { lpFired = false; return; }
   if (ui.sel) return selToggle(o.dataset.o);
+  const cd = (S.docs || []).find(x => x.id === o.dataset.o);
+  if (cd && cd.check) return editDoc(cd, true);  // «Проверить» — сразу в режим изменения
   openDoc(o.dataset.o);
 });
 function icDraw(d) {
@@ -1429,13 +1435,13 @@ $('x-ok').addEventListener('click', async () => {
   } catch (e) { d.check = 1; toast(`${d.title}\nне получилось: ${e.message}`); }
   render();
 });
-$('x-edit').addEventListener('click', () => {
-  const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
-  $('xveil').classList.remove('open'); draft = {...d, isNew: false, touched: {}}; openDocForm(draft);
-  // В «Изменить» тоже виден документ — удобно сверять поля (на компьютере — крупно справа).
-  const c = xPrevCache.get(d.id);
-  if (c) $('d-prev').innerHTML = `<div class="cap">Документ — нажмите, чтобы открыть</div><img src="${c.url}" data-xp="1" alt="Документ">`;
-});
+// В «Изменить» тоже виден документ — удобно сверять поля (на компьютере — крупно справа).
+// direct: открыли прямо из списка (документ с меткой «Проверить») — «назад» и «Сохранить» возвращают в список.
+function editDoc(d, direct) {
+  $('xveil').classList.remove('open'); ui.docId = d.id; draft = {...d, isNew: false, touched: {}, direct: !!direct}; openDocForm(draft);
+  showDocPrev(d, 'd-prev');
+}
+$('x-edit').addEventListener('click', () => { const d = (S.docs || []).find(x => x.id === ui.docId); if (d) editDoc(d, false); });
 $('x-del').addEventListener('click', () => {
   const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
   $('xveil').classList.remove('open'); ui.delDoc = d.id;
@@ -1502,6 +1508,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-15p', date: '15 декабря', items: ['Документ с меткой «Проверить» открывается сразу в режиме изменения, со сканом рядом. Внизу стоит галочка «Проверено» — после «Сохранить» метка снимается. Если ещё не всё проверили, снимите галочку, и метка останется']},
   {id: '2026-12-15o', date: '15 декабря', items: ['Поиск в «Анализах» ищет и внутри документов: введите, например, «кальпротектин» — найдётся анализ, даже если в названии этого слова нет. При поиске показываются документы за все годы']},
   {id: '2026-12-15n', date: '15 декабря', items: ['Приложение запоминает вкладку: если вы последним выбрали «Анализы», после перезапуска или обновления страницы откроются «Анализы». У каждого телефона и браузера — своя']},
   {id: '2026-12-15m', date: '15 декабря', items: ['Проверка обновления по облаку: если вы видите это окно, обновления теперь приходят сами']},
