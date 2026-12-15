@@ -173,7 +173,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .xdl{font-size:13px;gap:3px 12px;margin-bottom:12px}/* Компьютер: превью справа от полей и крупнее; на телефоне всё как было */
 @media(min-width:1000px){#sveil .sheet,#xveil .sheet{max-width:1240px;width:94vw;max-height:94vh;display:grid;grid-template-columns:minmax(380px,460px) minmax(0,1fr);column-gap:28px;align-content:start}
 #sveil .sheet>*,#xveil .sheet>*{grid-column:1}#d-prev,#x-prev{grid-column:2!important;grid-row:1/span 40;margin-top:0!important;position:sticky;top:0;align-self:start;max-height:calc(94vh - 44px);overflow:auto}}
-.matb{width:100%;margin-top:10px;justify-content:center}.matb i{font-style:normal;color:var(--mute);margin-left:6px;font-weight:500}
+#x-mat{justify-content:center;white-space:nowrap;gap:6px}#x-mat i{font-style:normal;margin-left:7px;vertical-align:1px;font-size:13px;font-weight:800;min-width:20px;height:20px;border-radius:10px;background:var(--on);color:var(--red);display:inline-grid;place-items:center;padding:0 5px}
 .msub{color:var(--mute);font-size:13px;margin:-6px 0 10px}.mnote{color:var(--mute);font-size:12.5px;margin:12px 2px 0;line-height:1.4}
 .mrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.mrow:last-child{border-bottom:0}
 .mrow .mi{font-size:22px;flex:none}.mrow .mn{flex:1;min-width:0}.mrow .mn b{display:block;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow .mn span{color:var(--mute);font-size:12.5px}
@@ -263,8 +263,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <div class="xtags" id="x-tags"></div>
   <dl class="dl xdl" id="x-dl"></dl>
   <button type="button" class="btn chkok" id="x-ok" hidden>✓ Проверено, убрать метку</button>
-  <div class="acts xacts"><button type="button" class="btn pri" id="x-open">Открыть</button><button type="button" class="btn" id="x-share">Поделиться</button><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
-  <button type="button" class="btn matb" id="x-mat">📎 Материалы</button>
+  <div class="acts xacts"><button type="button" class="btn pri" id="x-mat">Материалы</button><button type="button" class="btn" id="x-share">Поделиться</button><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
   <div class="dprev" id="x-prev" style="margin-top:14px"></div>
 </div></div>
 
@@ -1224,7 +1223,7 @@ async function showDocPrev(d, boxId = 'x-prev') {
     }
     if (xPrevCache.size > 12) { const [k, v] = xPrevCache.entries().next().value; URL.revokeObjectURL(v.url); xPrevCache.delete(k); }
     xPrevCache.set(id, c); draw(c);
-  } catch (e) { if (ui.docId === id) box.innerHTML = `<div class="cap">Превью не загрузилось: ${esc(e.message || String(e))}</div>`; }
+  } catch (e) { if (ui.docId === id) box.innerHTML = `<div class="cap">Превью не загрузилось: ${esc(e.message || String(e))}</div><button type="button" class="btn" data-xp="1" style="width:100%">Открыть документ</button>`; }
 }
 $('x-prev').addEventListener('click', e => { if (e.target.closest('[data-xp]')) docFile(ui.docId, false); });
 const loadPdfLib = () => pdfLib ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = () => { pdfLib = null; rej(new Error('не загрузилась библиотека PDF')); }; document.head.appendChild(s); });
@@ -1271,7 +1270,7 @@ function openDoc(id) {
   const rows = [['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
   $('x-dl').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   $('x-prev').innerHTML = ''; showDocPrev(d);
-  $('x-mat').innerHTML = d.mat ? `📎 Материалы<i>${d.mat} ${plural(d.mat, 'файл', 'файла', 'файлов')}</i>` : '📎 Добавить материалы';
+  $('x-mat').innerHTML = d.mat ? `Материалы<i>${d.mat}</i>` : '＋ Материал';
   $('xveil').classList.add('open'); syncBack();
 }
 /* ---- материалы к документу: видео, снимки, файлы с диска МРТ (папка «Материалы» на Диске) ---- */
@@ -1430,7 +1429,6 @@ $('d-specall').addEventListener('keydown', e => { if (e.target.id === 'd-newtag'
 $('d-specall').addEventListener('focusout', e => { if (e.target.id === 'd-newtag') addOwnTag(e.target); });
 $('dform').addEventListener('submit', docSubmit);
 $('d-cancel').addEventListener('click', formBack);
-$('x-open').addEventListener('click', () => docFile(ui.docId, false));
 $('x-share').addEventListener('click', () => docFile(ui.docId, true));
 $('x-ok').addEventListener('click', async () => {
   const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
@@ -1515,6 +1513,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-15r', date: '15 декабря', items: ['В карточке документа вместо кнопки «Открыть» теперь «＋ Материал»: документ и так открывается нажатием на превью. Если материалы уже есть, на кнопке «Материалы» видно, сколько их']},
   {id: '2026-12-15q', date: '15 декабря', items: ['Поиск в «Анализах» учитывает выбранный год: выберите 2026 и напишите «холестерин». Чтобы искать везде, выберите «Все годы»', 'В результатах поиска справа крупно виден год документа, под ним день и месяц']},
   {id: '2026-12-15p', date: '15 декабря', items: ['Документ с меткой «Проверить» открывается сразу в режиме изменения, со сканом рядом. Внизу стоит галочка «Проверено» — после «Сохранить» метка снимается. Если ещё не всё проверили, снимите галочку, и метка останется']},
   {id: '2026-12-15o', date: '15 декабря', items: ['Поиск в «Анализах» ищет и внутри документов: введите, например, «кальпротектин» — найдётся анализ, даже если в названии этого слова нет. При поиске показываются документы за все годы']},
