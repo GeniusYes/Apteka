@@ -131,6 +131,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .lo{border:0;background:none;color:var(--mute);text-decoration:underline;padding:6px;font-size:13px}
 .tabs{position:relative;display:flex;gap:4px;margin-top:14px;background:rgba(0,40,50,.14);border-radius:14px;padding:4px}
 .tabs button{flex:1;border:0;background:none;color:var(--on);height:40px;border-radius:10px;font-weight:600;font-size:15px}
+.intx{margin-left:auto;flex:0 0 auto;font-size:12px;color:#00788a;background:#e3f8fb;border-radius:8px;padding:2px 7px}.doc1:has(.intx) b{max-width:calc(100% - 140px)}.doc1:has(.intx) .dsub{display:none}.ftxw{display:flex;align-items:center;gap:8px;justify-content:center;color:#888;font-size:13px;padding:10px}
 .tabs button{position:relative;z-index:1;transition:color .2s}.tabs .pl{position:absolute;top:0;height:40px;display:flex;gap:4px;padding:0 4px;box-sizing:border-box}.tabs .pl b{flex:1;display:flex;align-items:center;justify-content:center;color:#00788a;font-weight:600;font-size:15px}.tabs .tpill{position:absolute;top:4px;bottom:4px;left:4px;right:50%;background:#fff;border-radius:10px;z-index:2;pointer-events:none;overflow:hidden;font-style:normal}
 .top.dv{flex-wrap:nowrap}.top.dv .ttl{min-width:0}.top.dv .sub span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hb.who{width:auto!important;background:none;padding:0 4px 0 8px!important;gap:0;justify-content:flex-start!important;font:700 15px/1 Unbounded,sans-serif;white-space:nowrap;flex:none;letter-spacing:-.02em;transition:background .15s}
@@ -623,7 +624,7 @@ $('tiles').addEventListener('click', e => { const b = e.target.closest('.tile');
   if (k === 'rx') { ui.quick = ui.quick === 'rx' ? '' : 'rx'; ui.stock = ''; } else { ui.stock = ui.stock === k ? '' : k; ui.quick = ''; } keepUi(); render(); });
 $('quick').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; ui.quick = ui.quick === b.dataset.q ? '' : b.dataset.q; ui.stock = ''; keepUi(); render(); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; ui.cat = b.dataset.c; keepUi(); render(); });
-$('q').addEventListener('input', e => { ui.q = e.target.value; $('main').innerHTML = ui.view === 'docs' ? docsHtml() : kit(); $('qc').hidden = !ui.q; syncBack(); });
+$('q').addEventListener('input', e => { ui.q = e.target.value; if (ui.view === 'docs') { ftxAsk(); docChips(); } $('main').innerHTML = ui.view === 'docs' ? docsHtml() : kit(); $('qc').hidden = !ui.q; syncBack(); });
 $('qc').addEventListener('click', () => { ui.q = ''; $('q').value = ''; render(); $('q').focus(); });
 $('main').addEventListener('click', e => {
   const s = e.target.closest('[data-s]'); if (s) return cycle(s.dataset.s);
@@ -706,7 +707,7 @@ const curPerson = () => PEOPLE.includes(ui.dperson) ? ui.dperson : myPerson();
 if (ui.dyear === undefined) ui.dyear = thisYear();
 const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 function docChips() {
-  const spec = ui.dspec || '', year = ui.dyear || '';
+  const spec = ui.dspec || '', year = ui.q.trim() ? '' : ui.dyear || '';  // при поиске ищем по всем годам
   $('quick').innerHTML = `<div class="dds"><button class="ddb${year ? ' set' : ''}" data-dd="year"><b>${esc(year ? year + ' год' : 'Все годы')}</b>${CHEV}</button>` +
     `<button class="ddb${spec ? ' set' : ''}" data-dd="spec"><b>${esc(spec || 'Все направления')}</b>${CHEV}</button></div>`;
   $('chips').innerHTML = ''; $('quick').hidden = !API_URL; $('chips').hidden = true;
@@ -753,6 +754,19 @@ $('quick').addEventListener('click', e => {
 });
 I.scan = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>';
 
+/* поиск по тексту внутри документов: спрашиваем сервер через полсекунды после ввода */
+const ftx = {q: '', ids: new Set(), busy: false}; let ftxT = 0;
+function ftxAsk() {
+  clearTimeout(ftxT); const q = norm(ui.q).trim();
+  if (q.length < 3 || !API_URL) { ftx.busy = false; return; }
+  if (q === ftx.q) return;
+  ftx.busy = true;
+  ftxT = setTimeout(async () => {
+    try { const r = await remote('docSearch', {q}); if (norm(ui.q).trim() === q) { ftx.q = q; ftx.ids = new Set(r.ids || []); } } catch (e) {}
+    if (norm(ui.q).trim() === q) ftx.busy = false;
+    if (ui.view === 'docs' && !document.querySelector('.veil.open')) $('main').innerHTML = docsHtml();
+  }, 500);
+}
 function docsHtml() {
   if (!API_URL) return '<div class="empty">Анализы работают только с общей базой на Google Диске.</div>';
   const all = S.docs, words = norm(ui.q).split(/\s+/).filter(Boolean);
@@ -762,10 +776,15 @@ function docsHtml() {
   const ups = upQ.length ? upQ.map(upCard).join('') : '';
   const nChk = mine.filter(d => d.check).length; if (!nChk) ui.dcheck = false;
   const bar = nChk ? `<button class="chkbar${ui.dcheck ? ' on' : ''}" id="chkbar">${ui.dcheck ? '✕ Показать все документы' : `Проверить: ${nChk} ${plural(nChk, 'документ ждёт', 'документа ждут', 'документов ждут')} вас`}</button>` : '';
-  const L = mine.filter(d => ui.dcheck ? d.check : (!ui.dspec || specsOf(d).includes(ui.dspec)) && (!ui.dyear || yearOf(d) === ui.dyear) &&
-    words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, specsOf(d).join(' '), fmtD(d.date)].join(' ')).includes(w)))
+  // При поиске год не мешает: ищем по всем годам. Кроме названия и полей — по тексту внутри файлов (ответ сервера, ftx).
+  const hits = words.length && ftx.q === norm(ui.q).trim() ? ftx.ids : null;
+  const metaOk = d => words.every(w => norm([d.title, d.clinic, d.doctor, d.notes, specsOf(d).join(' '), fmtD(d.date)].join(' ')).includes(w));
+  const L = mine.filter(d => ui.dcheck ? d.check : (!ui.dspec || specsOf(d).includes(ui.dspec)) && (words.length || !ui.dyear || yearOf(d) === ui.dyear) &&
+    (metaOk(d) || (hits && hits.has(d.id))))
     .sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
-  if (L.length || ups) return btn + bar + `<div class="dlist">${ups}${L.map(docCard).join('')}</div>`;
+  const wait = words.length && ftx.busy ? '<div class="ftxw"><span class="spin"></span>Ищу и внутри документов…</div>' : '';
+  if (L.length || ups) return btn + bar + `<div class="dlist">${ups}${L.map(d => docCard(d, metaOk(d) ? '' : norm(ui.q).trim())).join('')}</div>` + wait;
+  if (wait) return btn + bar + wait;
   if (!mine.length) return btn + `<div class="empty">У ${p === 'Евгений' ? 'Евгения' : p === 'Марина' ? 'Марины' : 'Даниила'} пока нет документов.<br>Нажмите «Сканировать».</div>`;
   const more = ui.dyear ? ` <button class="lo" id="allyears">Показать все годы</button>` : '';
   return btn + bar + `<div class="empty">${ui.dyear && !words.length && !ui.dspec ? `За ${ui.dyear} год документов нет.` : 'Ничего не нашлось.'}${more}</div>`;
@@ -775,10 +794,10 @@ const SHORT = [[/^(общий )?анализ крови( общий)?$/i, 'ОА�
 const shortTitle = t => { const f = SHORT.find(([r]) => r.test(String(t || '').trim())); return f ? f[1] : t; };
 const CLINIC_JUNK = cyr(/\b(ТОО|ГКП|РГП|АО|ИП|ООО|на ПХВ|на праве хозяйственного ведения)\b/gi);
 const shortClinic = c => String(c || '').replace(CLINIC_JUNK, ' ').replace(/[«»"“”]/g, '').replace(/\s+/g, ' ').trim();
-function docCard(d) {
+function docCard(d, inText) {
   const sub = [fmtD(d.date), shortClinic(d.clinic)].filter(Boolean).join(' · ');
   const on = ui.sel && ui.sel.has(d.id), ic = ui.sel ? `<span class="selc">${on ? '✓' : ''}</span>` : `<span class="dic1">${docIco(d)}</span>`;
-  return `<article class="doc1${on ? ' sel' : ''}" data-o="${esc(d.id)}">${ic}<b>${esc(shortTitle(d.title))}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}${d.check ? '<span class="tochk">Проверить</span>' : ''}</article>`;
+  return `<article class="doc1${on ? ' sel' : ''}" data-o="${esc(d.id)}">${ic}<b>${esc(shortTitle(d.title))}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}${inText ? `<span class="intx">в тексте</span>` : ''}${d.check && !inText ? '<span class="tochk">Проверить</span>' : ''}</article>`;
 }
 /* очередь сохранения: окно закрывается сразу, документ сохраняется в фоне, можно сканировать следующий */
 const upQ = []; let upBusy = false;
@@ -1483,6 +1502,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-15o', date: '15 декабря', items: ['Поиск в «Анализах» ищет и внутри документов: введите, например, «кальпротектин» — найдётся анализ, даже если в названии этого слова нет. При поиске показываются документы за все годы']},
   {id: '2026-12-15n', date: '15 декабря', items: ['Приложение запоминает вкладку: если вы последним выбрали «Анализы», после перезапуска или обновления страницы откроются «Анализы». У каждого телефона и браузера — своя']},
   {id: '2026-12-15m', date: '15 декабря', items: ['Проверка обновления по облаку: если вы видите это окно, обновления теперь приходят сами']},
   {id: '2026-12-15l', date: '15 декабря', items: ['Исправлена установка обновлений: теперь они приходят сами, без переустановки приложения']},
