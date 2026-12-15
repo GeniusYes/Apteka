@@ -173,7 +173,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .xdl{font-size:13px;gap:3px 12px;margin-bottom:12px}/* Компьютер: превью справа от полей и крупнее; на телефоне всё как было */
 @media(min-width:1000px){#sveil .sheet,#xveil .sheet{max-width:1240px;width:94vw;max-height:94vh;display:grid;grid-template-columns:minmax(380px,460px) minmax(0,1fr);column-gap:28px;align-content:start}
 #sveil .sheet>*,#xveil .sheet>*{grid-column:1}#d-prev,#x-prev{grid-column:2!important;grid-row:1/span 40;margin-top:0!important;position:sticky;top:0;align-self:start;max-height:calc(94vh - 44px);overflow:auto}}
-#x-mat{justify-content:center;white-space:nowrap;gap:6px}#x-mat i{font-style:normal;margin-left:7px;vertical-align:1px;font-size:13px;font-weight:800;min-width:20px;height:20px;border-radius:10px;background:var(--on);color:var(--red);display:inline-grid;place-items:center;padding:0 5px}
+.matb{width:100%;margin:4px 0 10px;justify-content:center}.xhd{display:flex;align-items:flex-start;gap:10px}.xhd h2{flex:1;min-width:0}.xsh{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--soft);color:var(--red2);display:grid;place-items:center;cursor:pointer;margin-top:-4px}.xsh svg{width:22px;height:22px}.xsh:active{background:var(--line)}.matb i{font-style:normal;color:var(--mute);margin-left:6px;font-weight:500}
 .msub{color:var(--mute);font-size:13px;margin:-6px 0 10px}.mnote{color:var(--mute);font-size:12.5px;margin:12px 2px 0;line-height:1.4}
 .mrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.mrow:last-child{border-bottom:0}
 .mrow .mi{font-size:22px;flex:none}.mrow .mn{flex:1;min-width:0}.mrow .mn b{display:block;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow .mn span{color:var(--mute);font-size:12.5px}
@@ -259,11 +259,12 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 </form></div>
 
 <div class="veil" id="xveil"><div class="sheet">
-  <h2 id="xT"></h2>
+  <div class="xhd"><h2 id="xT"></h2><button type="button" class="xsh" id="x-share" aria-label="Поделиться" title="Поделиться"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button></div>
   <div class="xtags" id="x-tags"></div>
   <dl class="dl xdl" id="x-dl"></dl>
   <button type="button" class="btn chkok" id="x-ok" hidden>✓ Проверено, убрать метку</button>
-  <div class="acts xacts"><button type="button" class="btn pri" id="x-mat">Материалы</button><button type="button" class="btn" id="x-share">Поделиться</button><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
+  <button type="button" class="btn matb" id="x-mat">📎 Материалы</button>
+  <div class="acts xacts"><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
   <div class="dprev" id="x-prev" style="margin-top:14px"></div>
 </div></div>
 
@@ -1270,7 +1271,7 @@ function openDoc(id) {
   const rows = [['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
   $('x-dl').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   $('x-prev').innerHTML = ''; showDocPrev(d);
-  $('x-mat').innerHTML = d.mat ? `Материалы<i>${d.mat}</i>` : '＋ Материал';
+  $('x-mat').innerHTML = d.mat ? `📎 Материалы<i>${d.mat} ${plural(d.mat, 'файл', 'файла', 'файлов')}</i>` : '📎 Добавить материалы';
   $('xveil').classList.add('open'); syncBack();
 }
 /* ---- материалы к документу: видео, снимки, файлы с диска МРТ (папка «Материалы» на Диске) ---- */
@@ -1513,7 +1514,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
-  {id: '2026-12-15r', date: '15 декабря', items: ['В карточке документа вместо кнопки «Открыть» теперь «＋ Материал»: документ и так открывается нажатием на превью. Если материалы уже есть, на кнопке «Материалы» видно, сколько их']},
+  {id: '2026-12-15r', date: '15 декабря', items: ['Карточка документа стала проще: документ открывается нажатием на превью, «Поделиться» — значок справа от названия, «📎 Материалы» поднялись выше, под ними «Изменить» и «Удалить»']},
   {id: '2026-12-15q', date: '15 декабря', items: ['Поиск в «Анализах» учитывает выбранный год: выберите 2026 и напишите «холестерин». Чтобы искать везде, выберите «Все годы»', 'В результатах поиска справа крупно виден год документа, под ним день и месяц']},
   {id: '2026-12-15p', date: '15 декабря', items: ['Документ с меткой «Проверить» открывается сразу в режиме изменения, со сканом рядом. Внизу стоит галочка «Проверено» — после «Сохранить» метка снимается. Если ещё не всё проверили, снимите галочку, и метка останется']},
   {id: '2026-12-15o', date: '15 декабря', items: ['Поиск в «Анализах» ищет и внутри документов: введите, например, «кальпротектин» — найдётся анализ, даже если в названии этого слова нет. При поиске показываются документы за все годы']},
