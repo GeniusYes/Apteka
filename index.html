@@ -139,7 +139,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .ptr svg{width:22px;height:22px;color:var(--red)}.ptr.go svg{animation:sp .8s linear infinite}
 .pop{position:absolute;z-index:40;min-width:180px;max-height:60vh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:6px}
 .pop button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;border:0;background:none;text-align:left;padding:11px 12px;border-radius:10px;font-size:15px}
-.pop button:hover{background:var(--soft)}.pop button.out{color:var(--mute);font-size:14px}.pop button.on+button.out,.pop button+button.out{margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 10px 10px}.pop button.on{font-weight:700;color:var(--red2)}.pop button i{font-style:normal;color:var(--mute);font-size:13px;font-weight:400}
+.pop button:hover{background:var(--soft)}.pop button.out{color:var(--mute);font-size:14px}.pop button.on+button.out,.pop button+button.out{margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 10px 10px}.pop button.on{font-weight:700;color:var(--red2)}.pop button.upd{color:var(--mute)}.pop button.upd.new{color:var(--dng);font-weight:700}.pop button.upd.new::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--dng)}.pop button i{font-style:normal;color:var(--mute);font-size:13px;font-weight:400}
 @media(prefers-reduced-motion:no-preference){.pop{animation:fd .14s ease-out}@keyframes fd{from{opacity:0;transform:translateY(-4px)}}}
 .dds{display:flex;gap:8px;padding:0;flex:1 1 auto;width:100%}
 .ddb{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:12px;height:44px;padding:0 10px 0 12px;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden}
@@ -168,7 +168,16 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .dst{font-size:14px;color:var(--mute);margin:-6px 0 12px}
 .ocr summary{font-size:13px;color:var(--mute);cursor:pointer;margin:4px 0 8px}.ocr textarea{width:100%;font:13px/1.4 "Golos Text",sans-serif;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px;margin:0 0 12px;resize:vertical}
 .dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 16px}.dl dt{color:var(--mute)}.dl dd{margin:0;overflow-wrap:anywhere}
-.xdl{font-size:13px;gap:3px 12px;margin-bottom:12px}.xtags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.xtags:empty{display:none}.xtags span{font-size:12px;padding:3px 10px;border-radius:999px;background:light-dark(#e2f7fb,#0f3640);color:var(--red2)}
+.xdl{font-size:13px;gap:3px 12px;margin-bottom:12px}/* Компьютер: превью справа от полей и крупнее; на телефоне всё как было */
+@media(min-width:1000px){#sveil .sheet,#xveil .sheet{max-width:1240px;width:94vw;max-height:94vh;display:grid;grid-template-columns:minmax(380px,460px) minmax(0,1fr);column-gap:28px;align-content:start}
+#sveil .sheet>*,#xveil .sheet>*{grid-column:1}#d-prev,#x-prev{grid-column:2!important;grid-row:1/span 40;margin-top:0!important;position:sticky;top:0;align-self:start;max-height:calc(94vh - 44px);overflow:auto}}
+.matb{width:100%;margin-top:10px;justify-content:center}.matb i{font-style:normal;color:var(--mute);margin-left:6px;font-weight:500}
+.msub{color:var(--mute);font-size:13px;margin:-6px 0 10px}.mnote{color:var(--mute);font-size:12.5px;margin:12px 2px 0;line-height:1.4}
+.mrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.mrow:last-child{border-bottom:0}
+.mrow .mi{font-size:22px;flex:none}.mrow .mn{flex:1;min-width:0}.mrow .mn b{display:block;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow .mn span{color:var(--mute);font-size:12.5px}
+.mrow button{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:16px}.mrow button.x{color:var(--dng);background:none}
+#mlist:empty::before{content:'Пока ничего не добавлено';display:block;color:var(--mute);padding:14px 4px;font-size:14px}
+.xtags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.xtags:empty{display:none}.xtags span{font-size:12px;padding:3px 10px;border-radius:999px;background:light-dark(#e2f7fb,#0f3640);color:var(--red2)}
 .acts .btn{flex:1 1 auto}.acts.xacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.xacts .btn{width:100%;min-width:0;margin:0}
 @media(max-width:700px){.scanbig{display:none}}
 @media(max-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile.rxt{display:none}.hb .lb{display:none}.hb{width:44px;padding:0;justify-content:center}.hb.add{display:none}}
@@ -236,7 +245,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <h2 id="dT">Новый документ</h2>
   <p class="dst" id="d-st"></p>
   <div class="fld"><span>Чей документ</span><div class="seg" id="d-person"><button type="button" data-p="Евгений">Евгений</button><button type="button" data-p="Марина">Марина</button><button type="button" data-p="Даниил">Даниил</button></div></div>
-  <div class="fld" id="f-title"><span>Что это</span><div class="trow"><button type="button" class="icb" id="d-icon" title="Значок">📄</button><input id="d-title" list="dtypes" placeholder="Например, УЗИ брюшной полости"><datalist id="dtypes"></datalist></div><div class="icgrid" id="d-icons" hidden></div><small class="fmiss">Не распознано — впишите, что это</small></div>
+  <div class="fld" id="f-title"><span>Что это</span><div class="trow"><button type="button" class="icb" id="d-icon" title="Значок">📄</button><input id="d-title" list="dtypes" placeholder="Например, УЗИ ОБП"><datalist id="dtypes"></datalist></div><div class="icgrid" id="d-icons" hidden></div><small class="fmiss">Не распознано — впишите, что это</small></div>
   <div class="fld"><span>Направления</span><div class="tags" id="d-specs"></div><div class="tags all" id="d-specall" hidden></div></div>
   <div class="duo"><label class="fld"><span>Дата</span><input id="d-date" type="date"></label>
   <label class="fld"><span>Врач</span><input id="d-doctor"></label></div>
@@ -252,8 +261,18 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
   <dl class="dl xdl" id="x-dl"></dl>
   <button type="button" class="btn chkok" id="x-ok" hidden>✓ Проверено, убрать метку</button>
   <div class="acts xacts"><button type="button" class="btn pri" id="x-open">Открыть</button><button type="button" class="btn" id="x-share">Поделиться</button><button type="button" class="btn" id="x-edit">Изменить</button><button type="button" class="btn del" id="x-del">Удалить</button></div>
+  <button type="button" class="btn matb" id="x-mat">📎 Материалы</button>
   <div class="dprev" id="x-prev" style="margin-top:14px"></div>
 </div></div>
+
+<div class="veil" id="mveil"><div class="sheet">
+  <h2 id="mT">Материалы</h2>
+  <div class="msub" id="mSub"></div>
+  <div id="mlist"></div>
+  <div class="acts xacts"><button type="button" class="btn pri" id="m-add">＋ Добавить</button><button type="button" class="btn" id="m-drive">📂 На Диске</button></div>
+  <p class="mnote">Видео, снимки, диск МРТ — любые файлы до 30 МБ можно добавить с телефона. Тяжёлые загружайте с компьютера: «На Диске» откроет папку, перетащите файлы туда.</p>
+</div></div>
+<input type="file" id="mpick" multiple hidden>
 
 <div class="veil" id="nveil"><div class="sheet">
   <h2>🎉 Приложение обновлено</h2>
@@ -496,11 +515,25 @@ function openForm(id) {
   for (const k of ['name', 'cat', 'purpose', 'exp', 'notes']) $('f-' + k).value = x[k] || '';
   $('f-rx').checked = x.rx === 'Да'; $('f-kids').checked = x.kids === 'Да';
   $('f-by').textContent = id && x.by ? `Последнее изменение: ${who(x.by)}, ${hm(x.at)}` : '';
-  $('f-del').hidden = !id; segs(); $('veil').classList.add('open'); syncBack();
+  $('f-del').hidden = !id; segs(); $('veil').classList.add('open'); syncBack(); snapForm('veil');
   if (!id) setTimeout(() => $('f-name').focus(), 60);
 }
 const segs = () => $('f-stock').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === ui.fstock));
 // Из «Изменить» назад (Отмена, смахивание, тап мимо) — в карточку документа, а не на главную.
+/* Случайный клик мимо формы (или Esc) не теряет работу: если что-то вписано или это новый документ — переспрашиваем. */
+const formSnaps = {};
+const formState = id => { const f = $(id).querySelector('form'); return JSON.stringify([...f.querySelectorAll('input,textarea,select')].map(x => x.type === 'checkbox' ? x.checked : x.value).concat(id === 'veil' ? [ui.fstock] : draft ? [draft.person, (draft.specs || []).join(), draft.icon || ''] : [])); };
+const snapForm = id => { formSnaps[id] = formState(id); };
+function guardClose(id, go) {
+  const dirty = id === 'sveil' ? draft && (draft.isNew || formState(id) !== formSnaps[id]) : formState(id) !== formSnaps[id];
+  if (!dirty) return go();
+  ui.delDoc = null; ui.cancelFn = null; ui.confirmFn = go;
+  $('dH').textContent = 'Закрыть без сохранения?'; $('dok').textContent = 'Закрыть'; $('dcancel').textContent = 'Вернуться';
+  $('dname').textContent = id === 'sveil' && draft && draft.isNew ? 'Документ ещё не сохранён — скан и всё, что вписано, пропадут.' : 'Изменения не сохранятся.';
+  // Безопасный выбор по умолчанию: выделена «Вернуться», Enter нажимает её.
+  $('dok').classList.remove('pri'); $('dcancel').classList.add('pri');
+  $('dveil').classList.add('open'); syncBack(); setTimeout(() => $('dcancel').focus(), 30);
+}
 function formBack() { const d = draft, back = d && !d.isNew && d.id; closeAll(); if (back) openDoc(d.id); }
 const closeAll = () => { if ($('sveil').classList.contains('open')) dropDraft(); document.querySelectorAll('.veil').forEach(v => v.classList.remove('open')); ui.editing = null; syncBack(); };
 
@@ -537,7 +570,8 @@ addEventListener('popstate', () => {
   if (skipPop) { skipPop = false; return; }
   armed = false;
   const open = [...document.querySelectorAll('.veil.open')];
-  if (open.length) { const v = open[open.length - 1]; v.classList.remove('open'); if (v.id === 'veil') ui.editing = null; if (v.id === 'sveil') { const d = draft, back = d && !d.isNew && d.id; dropDraft(); if (back) { render(); return openDoc(d.id); } } }
+  if (open.length) { const v = open[open.length - 1]; v.classList.remove('open'); if (v.id === 'veil') ui.editing = null; if (v.id === 'sveil') { const d = draft, back = d && !d.isNew && d.id; dropDraft(); if (back) { render(); return openDoc(d.id); } }
+    if (v.id === 'mveil' && mat) { const id = mat.doc.id; mat = null; return openDoc(id); } }
   else if (ui.sel) { ui.sel = null; document.body.classList.remove('selon'); }
   else if (ui.q) { ui.q = ''; $('q').value = ''; $('q').blur(); }
   else if (ui.view === 'docs' && !(ui.cat || ui.stock || ui.quick)) { ui.view = 'kit'; scrollTo(0, 0); }
@@ -606,13 +640,14 @@ $('form').addEventListener('submit', submit);
 $('f-cancel').addEventListener('click', closeAll);
 $('f-del').addEventListener('click', () => askDel(ui.editing));
 $('dok').addEventListener('click', () => {
+  $('dok').classList.add('pri'); $('dcancel').classList.remove('pri');
   ui.cancelFn = null;
   if (ui.confirmFn) { const f = ui.confirmFn; ui.confirmFn = null; $('dveil').classList.remove('open'); syncBack(); return f(); }
   ui.delDoc ? docDel(ui.delDoc) : del(ui.delId);
 });
-$('dcancel').addEventListener('click', () => { const c = ui.cancelFn; ui.confirmFn = null; ui.cancelFn = null; $('dveil').classList.remove('open'); syncBack(); if (c) c(); });
-document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target === v) v.id === 'sveil' ? formBack() : closeAll(); }));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); } });
+$('dcancel').addEventListener('click', () => { $('dok').classList.add('pri'); $('dcancel').classList.remove('pri'); const c = ui.cancelFn; ui.confirmFn = null; ui.cancelFn = null; $('dveil').classList.remove('open'); syncBack(); if (c) c(); });
+document.querySelectorAll('.veil').forEach(v => v.addEventListener('click', e => { if (e.target !== v) return; if (v.id === 'sveil') guardClose('sveil', formBack); else if (v.id === 'veil') guardClose('veil', closeAll); else if (v.id === 'mveil') matBack(); else closeAll(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('dveil').classList.contains('open')) return $('dcancel').click(); const o = ['sveil', 'veil'].find(id => $(id).classList.contains('open')); return o ? guardClose(o, o === 'sveil' ? formBack : closeAll) : closeAll(); } if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); } });
 $('toastB').addEventListener('click', undo);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && booted) refresh(); });
 window.addEventListener('online', () => booted && refresh());
@@ -630,7 +665,7 @@ const WB = '(?:(?<![а-яёa-z0-9])(?=[а-яёa-z0-9])|(?<=[а-яёa-z0-9])(?![�
 const cyr = r => new RegExp(r.source.split('\\b').join(WB), r.flags);
 const PEOPLE = ['Евгений', 'Марина', 'Даниил'];
 const SCAN = NATIVE && Capacitor.isPluginAvailable && Capacitor.isPluginAvailable('StarScan') ? Capacitor.Plugins.StarScan : null;
-const DTYPES = ['ОАК', 'Биохимия крови', 'ОАМ', 'Гормоны щитовидной железы', 'Коагулограмма', 'Анализ кала', 'УЗИ брюшной полости', 'УЗИ щитовидной железы', 'УЗИ почек', 'УЗИ малого таза', 'УЗИ молочных желез', 'ЭхоКГ', 'ЭКГ', 'МРТ', 'КТ', 'Рентген', 'Флюорография', 'Выписка', 'Заключение врача', 'Справка', 'Рецепт', 'Прививки'];
+const DTYPES = ['ОАК', 'Биохимия крови', 'ОАМ', 'Гормоны щитовидной железы', 'Коагулограмма', 'Анализ кала', 'УЗИ ОБП', 'УЗИ ЩЖ', 'УЗИ почек', 'УЗИ ОМТ', 'УЗИ молочных желез', 'ЭхоКГ', 'ЭКГ', 'МРТ', 'МРТ ШОП', 'МРТ ПОП', 'МРТ ГОП', 'КТ', 'Рентген', 'Флюорография', 'Выписка', 'Заключение врача', 'Справка', 'Рецепт', 'Прививки'];
 const myPerson = () => { const n = who(S.user); return PEOPLE.includes(n) ? n : PEOPLE[0]; };
 const fmtD = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
 const DICON = [[/узи|эхо|ультразв/, '📡'], [/экг|кардио/, '❤️'], [/мрт|кт\b|рентген|флюор|томогр/, '🩻'], [/мазок|посев|соскоб|цитолог/, '🧫'], [/кров|оак|биохим|гормон|коагул|ттг|антител|пцр|витамин|\bлг\b|фсг|пролактин|тестостерон|ферритин|инсулин|эстрадиол|кортизол|\bпса\b|hba1c/, '🩸'], [/моч|оам|кал\b/, '🧪'], [/привив|вакцин/, '💉'], [/рецепт/, '💊'], [/выписк|эпикриз|заключ|консульт|справк/, '📋']];
@@ -642,12 +677,12 @@ const ICONS = ['🩸', '🧪', '🧫', '🦠', '📡', '🩻', '❤️', '🧠',
 /* Направления (метки). Ставятся автоматически по названию и тексту, при сохранении можно поменять. */
 const SPECS = [
   ['Урология', /почк|почек|мочев\S* пузыр|простат|мошонк|яичк|уролог|спермогр|\bпса\b|\bpsa\b/],
-  ['Гинекология', /малого таза|матк|яичник|гинеколог|мазок|цитолог|беремен|\bхгч\b|кольпоскоп/],
+  ['Гинекология', /малого таза|(^|[^а-яё])омт([^а-яё]|$)|матк|яичник|гинеколог|мазок|цитолог|беремен|\bхгч\b|кольпоскоп/],
   ['Маммология', /молочн\S* желез|маммогр|маммолог/],
   ['Кардиология', /\bэкг\b|эхокг|эхокардио|электрокардио|сердц|холтер|кардиолог|\bсмад\b/],
-  ['Эндокринология', /щитовид|\bттг\b|\bт[34]\b|тиреотроп|эндокрин|гликирован|инсулин|кортизол|пролактин/],
-  ['Гастроэнтерология', /брюшн\S* полост|печен|желчн|поджелуд|\bфгдс\b|гастро|колоноскоп|копрогр|анализ кала|хеликобакт/],
-  ['Неврология', /головного мозга|невролог|\bээг\b|позвоночн|\bмрт\b.*(шейн|поясни|грудн\S* отдел)/],
+  ['Эндокринология', /щитовид|(^|[^а-яё])щж([^а-яё]|$)|\bттг\b|\bт[34]\b|тиреотроп|эндокрин|гликирован|инсулин|кортизол|пролактин/],
+  ['Гастроэнтерология', /брюшн\S* полост|(^|[^а-яё])обп([^а-яё]|$)|печен|желчн|поджелуд|\bфгдс\b|гастро|колоноскоп|копрогр|анализ кала|хеликобакт/],
+  ['Неврология', /головного мозга|(^|[^а-яё])(шоп|гоп|поп)([^а-яё]|$)|невролог|\bээг\b|позвоночн|\bмрт\b.*(шейн|поясни|грудн\S* отдел)/],
   ['Пульмонология', /флюорогр|грудной клетки|органов грудн|легк|пульмонолог|спирометр/],
   ['Травматология', /сустав|перелом|травматолог|ортопед|рентген/],
   ['ЛОР', /\bлор\b|отоларинг|пазух|аудиогр|миндалин/],
@@ -697,7 +732,7 @@ function askLogout() {
 }
 $('who').addEventListener('click', e => {
   if (!$('pop').hidden) return closePop();
-  const all = S.docs || [], out = ['__out', 'Выйти из аккаунта', undefined, 'out'], upd = NATIVE ? [['__upd', `Обновить приложение (версия ${verLabel()})`]] : [];
+  const all = S.docs || [], out = ['__out', 'Выйти из аккаунта', undefined, 'out'], upd = NATIVE ? [['__upd', 'Обновить', undefined, updNew ? 'upd new' : 'upd']] : [];
   const items = ui.view === 'docs' ? [...PEOPLE.map(p => [p, p, all.filter(d => d.person === p).length]), ...upd, out] : [...upd, out];
   openPop($('who'), items, ui.view === 'docs' ? curPerson() : '', v => { if (v === '__out') return askLogout(); if (v === '__upd') return checkUpdate(true); ui.dperson = v; scrollTo(0, 0); render(); });
   $('who').classList.add('open');
@@ -986,6 +1021,7 @@ function setPrev(d, imgs) {
     : (d.srcMime === 'application/pdf' ? '<div class="cap">Скан</div><button type="button" class="btn" data-pi="pdf">Открыть скан, чтобы проверить</button>' : '');
 }
 $('d-prev').addEventListener('click', async e => {
+  if (e.target.closest('[data-xp]') && draft && draft.id) return docFile(draft.id, false);
   const t = e.target.closest('[data-pi]'), d = draft; if (!t || !d) return;
   const pdf = t.dataset.pi === 'pdf' || d.prevPdf, blob = pdf ? d.src : d.prevImgs[+t.dataset.pi], mime = pdf ? 'application/pdf' : (blob.type || 'image/jpeg');
   if (SCAN) { try { await SCAN.open({data: await b64(blob), name: pdf ? 'скан.pdf' : 'скан.jpg', mime, share: false}); } catch (x) { toast(x.message); } return; }
@@ -1002,7 +1038,7 @@ function openDocForm(d) {
   $('dtypes').innerHTML = DTYPES.map(x => `<option value="${esc(x)}">`).join('');
   d.specs = d.isNew ? [ui.dspec || 'Другое'] : specsOf(d); $('d-specall').hidden = true; tagsDraw(d);
   $('d-save').disabled = false; dSegs();
-  $('sveil').classList.add('open'); syncBack();
+  $('sveil').classList.add('open'); syncBack(); snapForm('sveil');
 }
 const dSegs = () => $('d-person').querySelectorAll('button').forEach(b => b.classList.toggle('on', draft && b.dataset.p === draft.person));
 function fill(d, g) {
@@ -1025,7 +1061,7 @@ async function upload(d, payload) {
   if (!SCAN) return;
   const n = await nanoGuess(d.text);
   if (draft !== d) return;
-  if (n) { const g0 = guessDoc(d.text); if (g0.lab) n.title = g0.title; fill(d, n); setDst(d, 'Готово (Gemini Nano), проверьте поля'); }
+  if (n) { const g0 = guessDoc(d.text); if (g0.lab || g0.img) n.title = g0.title; fill(d, n); setDst(d, 'Готово (Gemini Nano), проверьте поля'); }
   else setDst(d, 'Готово, проверьте поля');
 }
 async function nanoGuess(text) {
@@ -1053,7 +1089,8 @@ function guessDoc(text) {
   const score = {'Евгений': (t.match(/евгени[йяюе]/g) || []).length, 'Марина': (t.match(cyr(/марин[аыеу]\b|стародубцева/g)) || []).length, 'Даниил': (t.match(cyr(/даниил|данил[ау]?\b/g)) || []).length};
   const best = PEOPLE.slice().sort((a, b) => score[b] - score[a]);
   if (score[best[0]] > score[best[1]]) g.person = best[0];
-  const ORG = [['брюшной полости', 'брюшн'], ['щитовидной железы', 'щитовид'], ['почек', 'почек|почки'], ['малого таза', 'малого таза'], ['молочных желез', 'молочн'], ['сердца', 'сердц'], ['мочевого пузыря', 'мочевого пузыря'], ['органов мошонки', 'мошонк'], ['вен нижних конечностей', 'вен нижних'], ['головного мозга', 'головного мозга'], ['позвоночника', 'позвоночн'], ['коленного сустава', 'коленн'], ['грудной клетки', 'грудной клетки|органов грудной']];
+  // Общепринятые сокращения: ОБП, ЩЖ, ОМТ, ШОП, ГОП, ПОП.
+  const ORG = [['ОБП', 'брюшн'], ['ЩЖ', 'щитовид'], ['почек', 'почек|почки'], ['ОМТ', 'малого таза'], ['молочных желез', 'молочн'], ['сердца', 'сердц'], ['мочевого пузыря', 'мочевого пузыря'], ['органов мошонки', 'мошонк'], ['вен нижних конечностей', 'вен нижних'], ['головного мозга', 'головного мозга'], ['ШОП', 'шейн\\S* отдел'], ['ГОП', 'грудн\\S* отдел\\S* позвоноч'], ['ПОП', 'пояснич'], ['позвоночника', 'позвоночн'], ['коленного сустава', 'коленн'], ['грудной клетки', 'грудной клетки|органов грудной']];
   const org = () => { const o = ORG.find(([, r]) => new RegExp(r).test(t)); return o ? ' ' + o[0] : ''; };
   const T = [
     [/выписк|эпикриз/, () => 'Выписка'], [/эхокардиогр|эхокг|эхо-кг/, () => 'ЭхоКГ'], [/узи|ультразвуков/, () => 'УЗИ' + org()],
@@ -1064,7 +1101,13 @@ function guessDoc(text) {
     [/общий анализ крови|\bоак\b|гемоглобин|лейкоцит|эритроцит/, () => 'ОАК'], [/\bпцр\b|антител|\bigg\b|\bigm\b/, () => 'Анализ на антитела'],
     [/прививк|вакцинац/, () => 'Прививки'], [/рецепт/, () => 'Рецепт'], [/справк/, () => 'Справка'], [/консультац|заключение|осмотр/, () => 'Заключение врача']
   ];
-  const ty = T.find(([r]) => cyr(r).test(t)); if (ty) g.title = ty[1]();
+  // Исследования (МРТ, КТ, УЗИ, рентген): берём то, что упомянуто чаще — в шапке клиники часто перечислены все услуги.
+  const IMG = [['МРТ', /магнитно-резонанс|\bмрт\b|\bмр-?томогр|\bмр-?картин/g], ['КТ', /компьютерн\S* томогр|\bмскт\b|\bкт\b/g], ['УЗИ', /\bузи\b|ультразвуков|эхограф/g], ['Рентген', /рентген/g]];
+  const im = IMG.map(([n, r]) => [n, (t.match(cyr(r)) || []).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1])[0];
+  const ty = T.find(([r]) => cyr(r).test(t));
+  if (ty && !/^(УЗИ|МРТ|КТ|Рентген)/.test(ty[1]())) g.title = ty[1]();
+  else if (im) g.title = im[0] + org();
+  if (im) g.img = true;
   // Отдельные анализы крови («Содержание гормонов» → «ЛГ, ФСГ, Пролактин»): называем документ по ним.
   const an = ANALYTES.filter(([, r]) => cyr(r).test(t)).map(([n]) => n);
   if (an.length && !(g.title && /^(УЗИ|МРТ|КТ|Рентген|ЭКГ|ЭхоКГ|Флюорография|Спермограмма|Выписка|ОАК|ОАМ|Биохимия крови|Коагулограмма|Заключение врача)/.test(g.title))) {
@@ -1133,7 +1176,7 @@ async function pdfFirstPage(blob, width) {
   const n = doc.numPages; doc.destroy();
   return {img: await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85)), pages: n};
 }
-const prevW = () => Math.min(1400, Math.round(Math.min(innerWidth, 600) * (devicePixelRatio || 1)));
+const prevW = () => Math.min(1600, Math.round((innerWidth >= 1000 ? Math.min(innerWidth * .6, 900) : Math.min(innerWidth, 600)) * (devicePixelRatio || 1)));
 const xPrevCache = new Map();
 async function showDocPrev(d) {
   const box = $('x-prev'), id = d.id;
@@ -1198,8 +1241,76 @@ function openDoc(id) {
   const rows = [['Дата', fmtD(d.date)], ['Клиника', d.clinic], ['Врач', d.doctor], ['Заметка', d.notes], ['Добавил', d.by ? `${who(d.by)}, ${hm(d.at)}` : '']];
   $('x-dl').innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
   $('x-prev').innerHTML = ''; showDocPrev(d);
+  $('x-mat').innerHTML = d.mat ? `📎 Материалы<i>${d.mat} ${plural(d.mat, 'файл', 'файла', 'файлов')}</i>` : '📎 Добавить материалы';
   $('xveil').classList.add('open'); syncBack();
 }
+/* ---- материалы к документу: видео, снимки, файлы с диска МРТ (папка «Материалы» на Диске) ---- */
+const MAT_MAX = 30e6;
+let mat = null;  // {doc, folderId, url, files}
+const matIco = m => /^video/.test(m) ? '🎬' : /^image/.test(m) ? '🖼️' : /pdf/.test(m) ? '📄' : /zip|rar|7z|compressed/.test(m) ? '🗜️' : /dicom/.test(m) ? '🩻' : '📁';
+const fmtSize = n => n > 1e6 ? (n / 1e6).toFixed(n > 1e7 ? 0 : 1).replace('.', ',') + ' МБ' : Math.max(1, Math.round(n / 1e3)) + ' КБ';
+function matDraw() {
+  if (!mat) return;
+  $('mT').textContent = 'Материалы'; $('mSub').textContent = mat.doc.title + ' · ' + fmtD(mat.doc.date);
+  $('mlist').innerHTML = mat.files ? mat.files.map(f => `<div class="mrow" data-mf="${esc(f.id)}"><span class="mi">${matIco(f.mime)}</span><span class="mn"><b>${esc(f.name)}</b><span>${fmtSize(f.size)}</span></span><button type="button" data-ms="${esc(f.id)}" aria-label="Поделиться"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button><button type="button" class="x" data-mx="${esc(f.id)}" aria-label="Удалить">✕</button></div>`).join('') : '<div class="cap"><span class="spin"></span>Загружаю список…</div>';
+}
+function matSet(r) {
+  mat.folderId = r.folderId; mat.url = r.url; mat.files = r.files || [];
+  const d = (S.docs || []).find(x => x.id === mat.doc.id); if (d) d.mat = mat.files.length;
+  matDraw();
+}
+async function openMat() {
+  const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
+  if (!API_URL) return toast('Материалы работают только с общей базой.');
+  mat = {doc: d, files: null}; matDraw();
+  $('xveil').classList.remove('open'); $('mveil').classList.add('open'); syncBack();
+  if (!d.mat) return matSet({files: []});
+  try { matSet(await remote('docMat', {id: d.id})); } catch (e) { $('mlist').innerHTML = `<div class="cap">Не загрузилось: ${esc(e.message)}</div>`; }
+}
+function matBack() { const id = mat && mat.doc.id; $('mveil').classList.remove('open'); mat = null; if (id) openDoc(id); else syncBack(); }
+$('x-mat').addEventListener('click', openMat);
+$('m-add').addEventListener('click', () => $('mpick').click());
+$('mpick').addEventListener('change', async e => {
+  const fs = [...e.target.files]; e.target.value = ''; if (!fs.length || !mat) return;
+  const big = fs.filter(f => f.size > MAT_MAX), ok = fs.filter(f => f.size <= MAT_MAX), m = mat;
+  if (big.length) toast(`${big.length > 1 ? 'Файлы' : 'Файл'} больше 30 МБ: ${big.map(f => f.name).join(', ')}\nЗагрузите с компьютера: кнопка «На Диске»`, null, 7000);
+  for (const [i, f] of ok.entries()) {
+    toast(`Загружаю ${ok.length > 1 ? `${i + 1} из ${ok.length}: ` : ''}${f.name}…`, null, 120000);
+    try { const r = await remote('docMatAdd', {id: m.doc.id, name: f.name, mime: f.type || 'application/octet-stream', data: await b64(f)}); if (mat === m) matSet(r); else { const d = (S.docs || []).find(x => x.id === m.doc.id); if (d) d.mat = (r.files || []).length; } }
+    catch (x) { toast(`${f.name} не загрузился: ${x.message}`); return; }
+  }
+  if (ok.length) toast(ok.length > 1 ? `Добавлено файлов: ${ok.length}` : `${ok[0].name}\nдобавлен`, false, 2500);
+});
+$('m-drive').addEventListener('click', async () => {
+  if (!mat) return; let url = mat.url;
+  if (!url) { toast('Создаю папку на Диске…', null, 30000); try { const r = await remote('docMat', {id: mat.doc.id, create: true}); matSet(r); url = r.url; $('toast').classList.remove('open'); } catch (e) { return toast('Не получилось: ' + e.message); } }
+  window.open(url, '_blank');
+});
+async function matOpen(fid, share) {
+  const f0 = mat && mat.files.find(x => x.id === fid); if (!f0) return;
+  if (f0.size > MAT_MAX) return toast('Файл больше 30 МБ — откройте его на Google Диске (кнопка «На Диске»).');
+  if (NATIVE && !SCAN) return toast('Чтобы открывать файлы, установите новую версию приложения.');
+  toast(share ? 'Готовлю файл…' : 'Открываю файл…', null, 120000);
+  let f; try { f = await remote('docMatFile', {fid}); } catch (e) { return toast('Не удалось загрузить файл: ' + e.message); }
+  $('toast').classList.remove('open');
+  if (SCAN) { try { await SCAN.open({data: f.data, name: f.name, mime: f.mime, share}); } catch (e) { toast(e.message); } return; }
+  const file = new File([fromB64(f.data, f.mime)], f.name, {type: f.mime});
+  if (share && navigator.canShare && navigator.canShare({files: [file]})) return navigator.share({files: [file], title: f.name}).catch(() => {});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); if (share) a.download = f.name; else a.target = '_blank'; a.click();
+}
+$('mlist').addEventListener('click', e => {
+  const x = e.target.closest('[data-mx]'), sh = e.target.closest('[data-ms]'), row = e.target.closest('[data-mf]');
+  if (x) {
+    const f = mat.files.find(y => y.id === x.dataset.mx), m = mat; if (!f) return;
+    ui.delDoc = null; ui.cancelFn = null;
+    ui.confirmFn = async () => { try { const r = await remote('docMatDel', {id: m.doc.id, fid: f.id}); if (mat === m) matSet(r); toast(`${f.name}\nудалён`, false, 2000); } catch (err) { toast('Не удалилось: ' + err.message); } };
+    $('dH').textContent = 'Удалить файл?'; $('dok').textContent = 'Удалить'; $('dcancel').textContent = 'Не удалять';
+    $('dname').textContent = `«${f.name}» из материалов к «${m.doc.title}» пропадёт у всех. Файл попадёт в корзину Google Диска на 30 дней.`;
+    $('dveil').classList.add('open'); syncBack(); return;
+  }
+  if (sh) return matOpen(sh.dataset.ms, true);
+  if (row) return matOpen(row.dataset.mf, false);
+});
 async function docFile(id, share) {
   if (NATIVE && !SCAN) return toast('Чтобы открывать файлы, установите новую версию приложения.');
   toast(share ? 'Готовлю файл…' : 'Открываю файл…');
@@ -1302,6 +1413,9 @@ $('x-ok').addEventListener('click', async () => {
 $('x-edit').addEventListener('click', () => {
   const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
   $('xveil').classList.remove('open'); draft = {...d, isNew: false, touched: {}}; openDocForm(draft);
+  // В «Изменить» тоже виден документ — удобно сверять поля (на компьютере — крупно справа).
+  const c = xPrevCache.get(d.id);
+  if (c) $('d-prev').innerHTML = `<div class="cap">Документ — нажмите, чтобы открыть</div><img src="${c.url}" data-xp="1" alt="Документ">`;
 });
 $('x-del').addEventListener('click', () => {
   const d = (S.docs || []).find(x => x.id === ui.docId); if (!d) return;
@@ -1369,6 +1483,9 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-15k', date: '15 декабря', items: ['Случайный клик мимо окна (или Esc) больше не закрывает новый документ или форму с изменениями — приложение спросит «Закрыть без сохранения?», а Enter выберет «Вернуться»', '📎 Материалы к документу: в карточке кнопка «Материалы» — прикрепите видео, снимки или файлы с диска МРТ. С телефона до 30 МБ, тяжёлое — с компьютера через «На Диске»', 'На компьютере в карточке и при добавлении документа скан теперь крупно справа от полей', 'Материалы лежат на Диске в папке «Материалы» рядом с документами, в подпапке с тем же названием, что и документ; их можно открыть и переслать с телефона']},
+  {id: '2026-12-15j', date: '15 декабря', items: ['МРТ больше не путается с УЗИ: вид исследования определяется по тексту протокола, а названия пишутся общепринятыми сокращениями: МРТ ШОП / ГОП / ПОП, УЗИ ОБП, УЗИ ОМТ, УЗИ ЩЖ (только для новых документов)']},
+  {id: '2026-12-15i', date: '15 декабря', items: ['В меню имени пункт «Обновить»: серый — обновлений нет, красный — есть новая версия, нажмите, чтобы установить']},
   {id: '2026-12-15h', date: '15 декабря', items: ['Обновления теперь включаются сразу при следующем запуске, а в меню имени (справа вверху) есть «Обновить приложение» с датой текущей версии']},
   {id: '2026-12-15g', date: '15 декабря', items: ['Выделенные долгим нажатием документы можно удалить разом — кнопка 🗑 рядом с «Отправить», с подтверждением. Снять выделение — ✕', 'Если выбрать файл, который уже загружен, приложение скажет об этом ещё до распознавания (работает для файлов, загруженных с этого обновления)', 'После «Изменить» — и сохранения, и отмены — вы возвращаетесь в карточку документа, а не на главную']},
   {id: '2026-12-15f', date: '15 декабря', items: ['Можно создать свой тег направления: в «Изменить» → «＋ добавить» впишите его в поле «＋ свой тег». Он появится в списке и в фильтре']},
@@ -1430,7 +1547,7 @@ const WEB_VERSION = '__WEB_VERSION__';
 const WEB_TIME = Number('__WEB_TIME__') || 0;
 const BOOT_T = Date.now();
 const verLabel = () => WEB_TIME ? new Date(WEB_TIME * 1000).toLocaleString('ru-RU', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}).replace(',', '') : 'тестовая';
-let updBusy = false;
+let updBusy = false, updNew = false;  // updNew: на сайте лежит версия новее — пункт «Обновить» красный
 // now = true: применить сразу (кнопка в меню или скачано ещё в прошлый раз — сразу после запуска).
 // Иначе обновление включится, когда приложение уйдёт в фон или его закроют.
 async function checkUpdate(now) {
@@ -1439,7 +1556,8 @@ async function checkUpdate(now) {
   updBusy = true;
   try {
     const m = await (await fetch('https://geniusyes.github.io/Apteka/updates/version.json?t=' + Date.now(), {cache: 'no-store'})).json();
-    if (!m || !m.version || !m.url || m.version === WEB_VERSION || !(Number(m.time) > WEB_TIME)) { if (now) toast(`У вас последняя версия (от ${verLabel()})`); return; }
+    if (!m || !m.version || !m.url || m.version === WEB_VERSION || !(Number(m.time) > WEB_TIME)) { updNew = false; if (now) toast(`Обновлений нет, у вас последняя версия (от ${verLabel()})`); return; }
+    updNew = true;
     let b = null;
     try { b = ((await up.list()).bundles || []).find(x => x.version === m.version && /success|pending/.test(x.status)) || null; } catch (e) {}
     const ready = !!b;  // уже скачано в прошлый раз

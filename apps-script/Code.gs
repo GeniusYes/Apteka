@@ -28,7 +28,7 @@ var DRAFT_PREFIX = '_скан ';                     // загруженный, 
 var DOCS_CACHE_SEC = 600;
 
 function doGet() {
-  return json_({ok: true, app: 'apteka', v: 8});
+  return json_({ok: true, app: 'apteka', v: 9});
 }
 
 function doPost(e) {
@@ -281,17 +281,53 @@ function docInfo_(file, person) {
   };
 }
 
+/* ---------- материалы к документу (видео, снимки МРТ и т.п.) ----------
+   StarMed/<человек>/Материалы/<имя документа без расширения>/… — папка создаётся по первому запросу. */
+var MAT = 'Материалы';
+function baseName_(name) { return String(name || '').replace(/\.[A-Za-z0-9]{1,5}$/, ''); }
+function matRoot_(person, create) {
+  var pf = personFolder_(person), it = pf.getFoldersByName(MAT);
+  return it.hasNext() ? it.next() : create ? pf.createFolder(MAT) : null;
+}
+function matFolder_(person, base, create) {
+  var r = matRoot_(person, create); if (!r) return null;
+  var it = r.getFoldersByName(base);
+  return it.hasNext() ? it.next() : create ? r.createFolder(base) : null;
+}
+function matList_(fo) {
+  var out = [], fi = fo.getFiles();
+  while (fi.hasNext()) { var f = fi.next(); out.push({id: f.getId(), name: f.getName(), mime: f.getMimeType(), size: f.getSize()}); }
+  out.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+  return {folderId: fo.getId(), url: fo.getUrl(), files: out};
+}
+/** Файл материала: проверяем, что он лежит в StarMed/<человек>/Материалы/<папка>. */
+function matFile_(fid) {
+  var f = DriveApp.getFileById(String(fid || '')), root = folder_().getId(), ps = f.getParents();
+  while (ps.hasNext()) {
+    var sub = ps.next(), m = sub.getParents(); if (!m.hasNext()) continue;
+    var mr = m.next(); if (mr.getName() !== MAT) continue;
+    var pp = mr.getParents(); if (!pp.hasNext()) continue;
+    var per = pp.next(), rr = per.getParents();
+    if (PEOPLE.indexOf(per.getName()) >= 0 && rr.hasNext() && rr.next().getId() === root) return {file: f, folder: sub};
+  }
+  throw new Error('Файл не найден в материалах StarMed');
+}
+
 /** Список документов из папок людей. Кешируется на 10 минут; fresh = перечитать папки. */
 function docs_(fresh) {
   var c = CacheService.getScriptCache();
   if (!fresh) { var s = c.get('docs'); if (s) return JSON.parse(s); }
   var out = [];
   PEOPLE.forEach(function (person) {
+    var mats = {}, mr = matRoot_(person, false);
+    if (mr) { var mi = mr.getFolders(); while (mi.hasNext()) { var mf = mi.next(), n = 0, ff = mf.getFiles(); while (ff.hasNext()) { ff.next(); n++; } mats[mf.getName()] = n; } }
     var fi = personFolder_(person).getFiles();
     while (fi.hasNext()) {
       var f = fi.next();
       if (f.getMimeType() === 'application/vnd.google-apps.folder' || f.getMimeType() === 'application/vnd.google-apps.shortcut') continue;
-      out.push(docInfo_(f, person));
+      var info = docInfo_(f, person), b = baseName_(info.name);
+      if (mats[b]) info.mat = mats[b];
+      out.push(info);
     }
   });
   out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
@@ -374,6 +410,25 @@ function docsRoute_(user, action, p) {
     var ib = im.getBlob();
     return {data: Utilities.base64Encode(ib.getBytes()), mime: ib.getContentType() || 'image/jpeg'};
   }
+  if (action === 'docMat' || action === 'docMatAdd' || action === 'docMatDel') {
+    var md = docFile_(p.id, false), mb = baseName_(md.file.getName());
+    var mfo = matFolder_(md.person, mb, action !== 'docMat' || !!p.create);
+    if (action === 'docMatAdd') {
+      var nm = String(p.name || 'файл').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 120) || 'файл';
+      mfo.createFile(Utilities.newBlob(Utilities.base64Decode(p.data), p.mime || 'application/octet-stream', nm));
+      shareFolder_(false);
+    } else if (action === 'docMatDel') {
+      var dm = matFile_(p.fid); if (dm.folder.getId() !== mfo.getId()) throw new Error('Файл не из этих материалов');
+      dm.file.setTrashed(true);
+    }
+    if (action !== 'docMat') CacheService.getScriptCache().remove('docs');
+    return mfo ? matList_(mfo) : {folderId: '', url: '', files: []};
+  }
+  if (action === 'docMatFile') {
+    var mf2 = matFile_(p.fid).file;
+    if (mf2.getSize() > 30e6) throw new Error('Файл больше 30 МБ — откройте его на Google Диске');
+    return {name: mf2.getName(), mime: mf2.getMimeType(), data: Utilities.base64Encode(mf2.getBlob().getBytes())};
+  }
   if (action === 'docOcr') {
     var tx = '', er = '';
     (p.ocr || []).slice(0, 4).forEach(function (o) {
@@ -424,7 +479,12 @@ function docsRoute_(user, action, p) {
         found = docFile_(p.doc && p.doc.id, true); f = found.file;
         if (found.person !== d.person) f.moveTo(dest);
       }
+      var oldBase = baseName_(f.getName());
       f.setName(uniqueName_(dest, d.date + ' ' + d.title + (ext_(f.getName()) || '.pdf'), f.getId()));
+      if (found.person) {  // материалы переезжают и переименовываются вместе с документом
+        var om = matFolder_(found.person, oldBase, false), nb = baseName_(f.getName());
+        if (om && (found.person !== d.person || oldBase !== nb)) { if (found.person !== d.person) om.moveTo(matRoot_(d.person, true)); om.setName(nb); }
+      }
       var hash = d.hash;
       if (!p.data) { try { hash = hash || (JSON.parse(f.getDescription() || '{}') || {}).hash || ''; } catch (e) {} }  // отпечаток исходника не теряем при правке
       var meta = {spec: d.spec, clinic: d.clinic, doctor: d.doctor, notes: d.notes, icon: d.icon, check: d.check, hash: hash, by: user, at: stamp_()};
@@ -434,6 +494,8 @@ function docsRoute_(user, action, p) {
     } else if (action === 'docRemove') {
       (p.ids || [p.id]).forEach(function (id) {
         var rm = docFile_(id, false);
+        var rmm = matFolder_(rm.person, baseName_(rm.file.getName()), false);
+        if (rmm) rmm.setTrashed(true);  // материалы документа — тоже в корзину
         rm.file.setTrashed(true);  // лежит в корзине Диска ещё 30 дней
         log_(db, user, 'Документ удалён', rm.file.getName(), rm.person);
       });
