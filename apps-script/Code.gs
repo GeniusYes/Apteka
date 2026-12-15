@@ -28,7 +28,7 @@ var DRAFT_PREFIX = '_скан ';                     // загруженный, 
 var DOCS_CACHE_SEC = 600;
 
 function doGet() {
-  return json_({ok: true, app: 'apteka', v: 9});
+  return json_({ok: true, app: 'apteka', v: 10});
 }
 
 function doPost(e) {
@@ -428,6 +428,15 @@ function docsRoute_(user, action, p) {
     var mf2 = matFile_(p.fid).file;
     if (mf2.getSize() > 30e6) throw new Error('Файл больше 30 МБ — откройте его на Google Диске');
     return {name: mf2.getName(), mime: mf2.getMimeType(), data: Utilities.base64Encode(mf2.getBlob().getBytes())};
+  }
+  if (action === 'docSearch') {
+    // Поиск по тексту внутри файлов: Диск сам распознаёт и индексирует PDF и сканы, отдельно текст не храним.
+    var sq = String(p.q || '').replace(/["'\\]/g, ' ').trim().slice(0, 80), found = [];
+    if (sq.length >= 3) PEOPLE.forEach(function (person) {
+      var si = personFolder_(person).searchFiles('fullText contains "' + sq + '" and trashed = false');
+      while (si.hasNext() && found.length < 200) found.push(si.next().getId());
+    });
+    return {ids: found};
   }
   if (action === 'docOcr') {
     var tx = '', er = '';
