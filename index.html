@@ -139,7 +139,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .ptr svg{width:22px;height:22px;color:var(--red)}.ptr.go svg{animation:sp .8s linear infinite}
 .pop{position:absolute;z-index:40;min-width:180px;max-height:60vh;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:6px}
 .pop button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;border:0;background:none;text-align:left;padding:11px 12px;border-radius:10px;font-size:15px}
-.pop button:hover{background:var(--soft)}.pop button.out{color:var(--mute);font-size:14px}.pop button.on+button.out,.pop button+button.out{margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 10px 10px}.pop button.on{font-weight:700;color:var(--red2)}.pop button i{font-style:normal;color:var(--mute);font-size:13px;font-weight:400}
+.pop button:hover{background:var(--soft)}.pop button.out{color:var(--mute);font-size:14px}.pop button.on+button.out,.pop button+button.out{margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 10px 10px}.pop button.on{font-weight:700;color:var(--red2)}.pop button.upd{color:var(--mute)}.pop button.upd.new{color:var(--dng);font-weight:700}.pop button.upd.new::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--dng)}.pop button i{font-style:normal;color:var(--mute);font-size:13px;font-weight:400}
 @media(prefers-reduced-motion:no-preference){.pop{animation:fd .14s ease-out}@keyframes fd{from{opacity:0;transform:translateY(-4px)}}}
 .dds{display:flex;gap:8px;padding:0;flex:1 1 auto;width:100%}
 .ddb{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:12px;height:44px;padding:0 10px 0 12px;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden}
@@ -697,7 +697,7 @@ function askLogout() {
 }
 $('who').addEventListener('click', e => {
   if (!$('pop').hidden) return closePop();
-  const all = S.docs || [], out = ['__out', 'Выйти из аккаунта', undefined, 'out'], upd = NATIVE ? [['__upd', `Обновить приложение (версия ${verLabel()})`]] : [];
+  const all = S.docs || [], out = ['__out', 'Выйти из аккаунта', undefined, 'out'], upd = NATIVE ? [['__upd', 'Обновить', undefined, updNew ? 'upd new' : 'upd']] : [];
   const items = ui.view === 'docs' ? [...PEOPLE.map(p => [p, p, all.filter(d => d.person === p).length]), ...upd, out] : [...upd, out];
   openPop($('who'), items, ui.view === 'docs' ? curPerson() : '', v => { if (v === '__out') return askLogout(); if (v === '__upd') return checkUpdate(true); ui.dperson = v; scrollTo(0, 0); render(); });
   $('who').classList.add('open');
@@ -1369,6 +1369,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-15i', date: '15 декабря', items: ['В меню имени пункт «Обновить»: серый — обновлений нет, красный — есть новая версия, нажмите, чтобы установить']},
   {id: '2026-12-15h', date: '15 декабря', items: ['Обновления теперь включаются сразу при следующем запуске, а в меню имени (справа вверху) есть «Обновить приложение» с датой текущей версии']},
   {id: '2026-12-15g', date: '15 декабря', items: ['Выделенные долгим нажатием документы можно удалить разом — кнопка 🗑 рядом с «Отправить», с подтверждением. Снять выделение — ✕', 'Если выбрать файл, который уже загружен, приложение скажет об этом ещё до распознавания (работает для файлов, загруженных с этого обновления)', 'После «Изменить» — и сохранения, и отмены — вы возвращаетесь в карточку документа, а не на главную']},
   {id: '2026-12-15f', date: '15 декабря', items: ['Можно создать свой тег направления: в «Изменить» → «＋ добавить» впишите его в поле «＋ свой тег». Он появится в списке и в фильтре']},
@@ -1430,7 +1431,7 @@ const WEB_VERSION = '__WEB_VERSION__';
 const WEB_TIME = Number('__WEB_TIME__') || 0;
 const BOOT_T = Date.now();
 const verLabel = () => WEB_TIME ? new Date(WEB_TIME * 1000).toLocaleString('ru-RU', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}).replace(',', '') : 'тестовая';
-let updBusy = false;
+let updBusy = false, updNew = false;  // updNew: на сайте лежит версия новее — пункт «Обновить» красный
 // now = true: применить сразу (кнопка в меню или скачано ещё в прошлый раз — сразу после запуска).
 // Иначе обновление включится, когда приложение уйдёт в фон или его закроют.
 async function checkUpdate(now) {
@@ -1439,7 +1440,8 @@ async function checkUpdate(now) {
   updBusy = true;
   try {
     const m = await (await fetch('https://geniusyes.github.io/Apteka/updates/version.json?t=' + Date.now(), {cache: 'no-store'})).json();
-    if (!m || !m.version || !m.url || m.version === WEB_VERSION || !(Number(m.time) > WEB_TIME)) { if (now) toast(`У вас последняя версия (от ${verLabel()})`); return; }
+    if (!m || !m.version || !m.url || m.version === WEB_VERSION || !(Number(m.time) > WEB_TIME)) { updNew = false; if (now) toast(`Обновлений нет, у вас последняя версия (от ${verLabel()})`); return; }
+    updNew = true;
     let b = null;
     try { b = ((await up.list()).bundles || []).find(x => x.version === m.version && /success|pending/.test(x.status)) || null; } catch (e) {}
     const ready = !!b;  // уже скачано в прошлый раз
