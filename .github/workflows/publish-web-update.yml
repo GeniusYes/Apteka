@@ -34,7 +34,8 @@ jobs:
           grep -q "const WEB_VERSION = '$VER'" www/index.html
           mkdir -p /tmp/out
           (cd www && zip -qr /tmp/out/www-$VER.zip .)
-          printf '{\n  "version": "%s",\n  "time": %s,\n  "url": "https://geniusyes.github.io/Apteka/updates/www-%s.zip"\n}\n' "$VER" "$TIME" "$VER" > /tmp/out/version.json
+          SUM=$(sha256sum /tmp/out/www-$VER.zip | cut -d' ' -f1)
+          printf '{\n  "version": "%s",\n  "time": %s,\n  "checksum": "%s",\n  "url": "https://geniusyes.github.io/Apteka/updates/www-%s.zip"\n}\n' "$VER" "$TIME" "$SUM" "$VER" > /tmp/out/version.json
           cat /tmp/out/version.json
           git pull --ff-only origin main
           rm -f updates/www-*.zip
