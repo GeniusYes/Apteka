@@ -341,7 +341,7 @@ function cleanDoc_(d) {
     person: PEOPLE.indexOf(d.person) >= 0 ? d.person : PEOPLE[0],
     title: t(d.title, 120).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Документ',
     date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
-    spec: t(d.spec, 40), clinic: t(d.clinic), doctor: t(d.doctor), notes: t(d.notes, 1000),
+    spec: t(d.spec, 200), clinic: t(d.clinic), doctor: t(d.doctor), notes: t(d.notes, 1000),
     icon: t(d.icon, 8),
     check: d.check ? 1 : 0  // загружен пачкой, ждёт проверки; при сохранении из формы метка снимается
   };
