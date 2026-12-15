@@ -105,7 +105,7 @@ main{padding:0 max(16px,env(safe-area-inset-left,0px)) calc(96px + env(safe-area
 .icgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}.icgrid[hidden]{display:none}
 .icgrid button{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:19px;padding:0}.icgrid button.on{border-color:var(--red);background:light-dark(#e2f7fb,#0f3640);box-shadow:0 0 0 1px var(--red)}
 .tags{display:flex;flex-wrap:wrap;gap:6px}.tags button{height:32px;border-radius:16px;border:1px solid var(--line);background:var(--soft);padding:0 12px;font-size:14px;font-weight:600;color:var(--ink)}
-.tags button.on{background:light-dark(#e2f7fb,#0f3640);border-color:var(--red);color:var(--red2)}.tags button.add{color:var(--mute);font-weight:500}.tags.all{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.tags.all[hidden]{display:none}
+.tags button.on{background:light-dark(#e2f7fb,#0f3640);border-color:var(--red);color:var(--red2)}.tags button.add{color:var(--mute);font-weight:500}.tags.all{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.tags.all[hidden]{display:none}#d-newtag{width:120px;height:30px;border:1px dashed var(--line);border-radius:999px;padding:0 12px;font:inherit;font-size:13px;background:none;color:var(--ink)}
 .fld.bad input{border-color:#e0464e;background:#fff2f3}
 .fld .fmiss{display:none;font-size:13px;color:#d0343c;margin-top:5px}
 .fld.bad .fmiss{display:block}
@@ -659,8 +659,10 @@ SPECS.forEach(x => { x[1] = cyr(x[1]); });
 const SPEC_NAMES = [...SPECS.map(x => x[0]), 'Другое'];
 const autoSpec = (title, text) => { for (const src of [title, text]) { const t = norm(src); if (!t) continue; const f = SPECS.find(([, r]) => r.test(t)); if (f) return f[0]; } return 'Другое'; };
 // Направления — это теги: у документа их может быть несколько («Общие анализы, Урология»).
-const specsOf = d => { const a = String(d.spec || '').split(',').map(x => x.trim()).filter(x => SPEC_NAMES.includes(x)); return a.length ? [...new Set(a)] : [autoSpec(d.title, d.notes)]; };
+const specsOf = d => { const a = String(d.spec || '').split(',').map(x => x.trim()).filter(x => x && x.length <= 30); return a.length ? [...new Set(a)] : [autoSpec(d.title, d.notes)]; };
 const specOf = d => specsOf(d)[0];
+// Свои теги — те, что кто-то вписал сам; появляются в списке у всех документов.
+const allSpecs = () => { const own = new Set(); (S.docs || []).forEach(d => specsOf(d).forEach(x => { if (!SPEC_NAMES.includes(x)) own.add(x); })); return [...SPEC_NAMES.filter(x => x !== 'Другое'), ...[...own].sort(), 'Другое']; };
 const yearOf = d => (d.date || '').slice(0, 4);
 const thisYear = () => todayStr().slice(0, 4);
 const curPerson = () => PEOPLE.includes(ui.dperson) ? ui.dperson : myPerson();
@@ -704,7 +706,7 @@ $('quick').addEventListener('click', e => {
   const mine = (S.docs || []).filter(d => d.person === curPerson());
   if (b.dataset.dd === 'spec') {
     const L = ui.dyear ? mine.filter(d => yearOf(d) === ui.dyear) : mine;
-    const items = [['', 'Все направления', L.length], ...SPEC_NAMES.map(x => [x, x, L.filter(d => specsOf(d).includes(x)).length]).filter(x => x[2] || x[0] === ui.dspec)];
+    const items = [['', 'Все направления', L.length], ...allSpecs().map(x => [x, x, L.filter(d => specsOf(d).includes(x)).length]).filter(x => x[2] || x[0] === ui.dspec)];
     openPop(b, items, ui.dspec || '', v => { ui.dspec = v; render(); });
   } else {
     const L = ui.dspec ? mine.filter(d => specsOf(d).includes(ui.dspec)) : mine;
@@ -1230,7 +1232,8 @@ function tagsDraw(d) {
   const on = d.specs || [];
   $('d-specs').innerHTML = on.map(x => `<button type="button" class="on" data-tg="${esc(x)}">${esc(x)}${on.length > 1 ? ' ✕' : ''}</button>`).join('') +
     `<button type="button" class="add" data-tg="+">${$('d-specall').hidden ? '＋ добавить' : 'готово'}</button>`;
-  $('d-specall').innerHTML = SPEC_NAMES.filter(x => !on.includes(x) && x !== 'Другое').map(x => `<button type="button" data-tg="${esc(x)}">${esc(x)}</button>`).join('');
+  $('d-specall').innerHTML = allSpecs().filter(x => !on.includes(x) && x !== 'Другое').map(x => `<button type="button" data-tg="${esc(x)}">${esc(x)}</button>`).join('') +
+    `<input id="d-newtag" maxlength="30" placeholder="＋ свой тег" enterkeyhint="done">`;
 }
 ['d-specs', 'd-specall'].forEach(id => $(id).addEventListener('click', e => {
   const b = e.target.closest('[data-tg]'), d = draft; if (!b || !d) return;
@@ -1241,6 +1244,15 @@ function tagsDraw(d) {
   if (t !== '+') d.touched.spec = true;
   tagsDraw(d);
 }));
+// Свой тег: вписать и нажать «Готово» на клавиатуре (или увести фокус).
+function addOwnTag(inp) {
+  const d = draft, v = inp.value.replace(/,/g, ' ').replace(/\s+/g, ' ').trim(); if (!d || !v) return;
+  const t = v[0].toUpperCase() + v.slice(1);
+  if (!d.specs.includes(t)) d.specs = [...d.specs.filter(x => x !== 'Другое'), t];
+  d.touched.spec = true; tagsDraw(d);
+}
+$('d-specall').addEventListener('keydown', e => { if (e.target.id === 'd-newtag' && e.key === 'Enter') { e.preventDefault(); addOwnTag(e.target); } });
+$('d-specall').addEventListener('focusout', e => { if (e.target.id === 'd-newtag') addOwnTag(e.target); });
 $('dform').addEventListener('submit', docSubmit);
 $('d-cancel').addEventListener('click', closeAll);
 $('x-open').addEventListener('click', () => docFile(ui.docId, false));
@@ -1325,6 +1337,7 @@ $('x-del').addEventListener('click', () => {
 /* ======== что нового ========
    После обновления один раз показывается окно со списком изменений. Новые пункты добавляются сверху. */
 const NEWS = [
+  {id: '2026-12-15f', date: '15 декабря', items: ['Можно создать свой тег направления: в «Изменить» → «＋ добавить» впишите его в поле «＋ свой тег». Он появится в списке и в фильтре']},
   {id: '2026-12-15e', date: '15 декабря', items: ['Карточка документа стала компактнее: направления показаны тегами, убраны строки «Чей» и «Файл»']},
   {id: '2026-12-15d', date: '15 декабря', items: ['Направления стали тегами: у документа их может быть несколько, например «Общие анализы» и «Урология». В «Изменить» нажмите «＋ добавить»', 'В фильтре «Направления» документ виден под каждым своим тегом']},
   {id: '2026-12-15c', date: '15 декабря', items: ['Значок документа можно выбрать самому: в «Изменить» нажмите на значок слева от названия', 'Превью первой страницы теперь берётся у Google Диска — появляется быстрее']},
